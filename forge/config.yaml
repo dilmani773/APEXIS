@@ -1,0 +1,41 @@
+# ─────────────────────────────────────────────
+#  APEXIS · Forge Configuration
+#  Tune these to control the generated dataset
+# ─────────────────────────────────────────────
+
+generation:
+  total_records: 500000
+  start_date: "2024-01-01"
+  end_date: "2024-12-31"
+  random_seed: 42
+
+users:
+  total_users: 1200
+  bot_accounts: 80           # accounts that are actually bots
+  privileged_users: 40       # admin / service accounts
+
+endpoints:
+  count: 35                  # how many unique API endpoints to simulate
+
+traffic:
+  # normal business hours weight (higher = more traffic during work hours)
+  business_hours_weight: 3.5
+  weekend_multiplier: 0.3
+
+attacks:
+  # what % of total records contain attack traffic
+  attack_ratio: 0.08         # 8% — realistic for a production gateway
+
+  # distribution of attack types (must sum to 1.0)
+  distribution:
+    credential_stuffing: 0.28
+    bot_scraping:        0.22
+    rate_limit_abuse:    0.18
+    token_abuse:         0.14
+    endpoint_scanning:   0.10
+    data_exfiltration:   0.08
+
+output:
+  raw_file: "data/raw/apexis_logs.csv"
+  sample_file: "data/samples/apexis_sample_5k.csv"
+  stats_file: "data/raw/generation_stats.json"

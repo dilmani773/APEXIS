@@ -1,0 +1,38 @@
+{
+  "total_records": 501071,
+  "attack_records": 41071,
+  "normal_records": 460000,
+  "attack_ratio": 0.08196642791141376,
+  "attack_breakdown": {
+    "credential_stuffing": 11662,
+    "bot_scraping": 8974,
+    "rate_limit_abuse": 7372,
+    "token_abuse": 5690,
+    "endpoint_scanning": 4170,
+    "data_exfiltration": 3203
+  },
+  "status_distribution": {
+    "200": 307618,
+    "404": 38987,
+    "400": 37995,
+    "401": 35967,
+    "201": 22232,
+    "429": 20598,
+    "403": 19575,
+    "204": 11116,
+    "500": 6983
+  },
+  "date_range": {
+    "start": "2024-01-01 06:39:18.561767",
+    "end": "2024-12-30 23:43:37.427478"
+  },
+  "unique_users": 12912,
+  "unique_ips": 19504,
+  "unique_endpoints": 94490,
+  "method_distribution": {
+    "GET": 397254,
+    "POST": 84881,
+    "PUT": 17639,
+    "DELETE": 1297
+  }
+}
