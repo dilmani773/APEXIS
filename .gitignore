@@ -1,23 +1,51 @@
 # Python
 __pycache__/
 *.py[cod]
+*.pyc
 *.pyo
-.env
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+env/
+.venv/
 apexis.db
+.env
+*.env
 
 # Node
-/dashboard/node_modules/
-/dashboard/package-lock.json
-/dashboard/build/
+dashboard/node_modules/
+dashboard/package-lock.json
+dashboard/build/
 
 # VS Code
 .vscode/
 
 # OS
 .DS_Store
+Thumbs.db
+*.swp
 
 # Pytest
 .pytest_cache/
+
 # Ignore CSV data files (do not add raw or large CSVs to the repo)
 *.csv
 
+# Large data files
+data/raw/
+data/processed/
+data/samples/apexis_sample_quick*
+
+# Trained model binaries
+brain/saved_models/*.pkl
+
+# Oracle cache
+oracle/tfidf_index.pkl
+oracle/faiss_index.pkl
+
+# DB
+data/*.db
