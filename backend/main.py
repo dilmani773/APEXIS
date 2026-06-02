@@ -15,6 +15,8 @@ Endpoints:
 Usage:
   uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 """
+from dotenv import load_dotenv
+load_dotenv()
 
 import sys
 import asyncio
@@ -31,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from backend.core.database    import init_db
 from backend.core.model_loader import load_models
 from backend.models.schemas   import HealthResponse
-from backend.routers          import ingest, alerts, stats
+from backend.routers          import ingest, alerts, stats, incidents
 
 
 # ── App factory ───────────────────────────────────────────────────────────────
@@ -47,7 +49,7 @@ app = FastAPI(
 # Allow React frontend on localhost:3000
 app.add_middleware(
     CORSMiddleware,
-    allow_origins     = ["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins     = ["http://localhost:3001", "http://127.0.0.1:3001"],
     allow_credentials = True,
     allow_methods     = ["*"],
     allow_headers     = ["*"],
@@ -57,6 +59,7 @@ app.add_middleware(
 app.include_router(ingest.router)
 app.include_router(alerts.router)
 app.include_router(stats.router)
+app.include_router(incidents.router)
 
 
 # ── Startup / shutdown ────────────────────────────────────────────────────────
