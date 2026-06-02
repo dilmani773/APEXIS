@@ -1,3 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+apexis.db
+
+# Node
+/dashboard/node_modules/
+/dashboard/package-lock.json
+/dashboard/build/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+
+# Pytest
+.pytest_cache/
 # Ignore CSV data files (do not add raw or large CSVs to the repo)
 *.csv
 
