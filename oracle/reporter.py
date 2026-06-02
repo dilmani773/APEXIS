@@ -1,32 +1,29 @@
 """
 apexis.oracle.reporter
 ~~~~~~~~~~~~~~~~~~~~~~~~
-Generates AI forensic incident reports using RAG + Claude API.
+Generates AI forensic incident reports using RAG + Groq (Llama 3.1 70B).
 
-Pipeline per alert:
-  1. Build a query from alert fields (IP, endpoint, status, score)
-  2. Retrieve top-3 relevant knowledge chunks from FAISS index
-  3. Build structured prompt (alert data + retrieved context)
-  4. Call Claude claude-sonnet-4-20250514 via Anthropic API
-  5. Return the generated report string
+Pipeline:
+  1. Build query from alert signals
+  2. Retrieve top-3 OWASP knowledge chunks via TF-IDF
+  3. Build structured prompt (alert data + context)
+  4. Call Groq API (free tier — Llama 3.1 70B)
+  5. Return report string → stored in DB → shown in dashboard
 
-The report is then stored in the alerts DB (llm_report column)
-and displayed in the React IncidentPanel.
+Setup:
+  pip install groq
+  set GROQ_API_KEY=gsk_...   (Windows PowerShell)
+  export GROQ_API_KEY=gsk_... (Linux/Mac)
 """
 
 import os
-import re
-from oracle.retriever       import get_retriever
+from oracle.retriever        import get_retriever
 from oracle.prompt_templates import SYSTEM_PROMPT, build_report_prompt
 
 
 def _build_query(alert: dict) -> str:
-    """
-    Build a natural language query from alert fields
-    for RAG retrieval. Captures the most suspicious signals.
-    """
-    parts = []
-
+    """Build a retrieval query from the most suspicious alert signals."""
+    parts    = []
     endpoint = alert.get("endpoint", "")
     status   = alert.get("status_code", 200)
     ua       = alert.get("user_agent", "").lower()
@@ -40,7 +37,7 @@ def _build_query(alert: dict) -> str:
         parts.append("endpoint scanning probing undocumented paths enumeration")
     if status == 429:
         parts.append("rate limit abuse excessive requests IP rotation")
-    if "export" in endpoint or "all" in endpoint:
+    if "export" in endpoint or "/all" in endpoint:
         parts.append("data exfiltration bulk download sensitive data")
     if "/admin" in endpoint:
         parts.append("broken function level authorization admin endpoint access")
@@ -50,7 +47,6 @@ def _build_query(alert: dict) -> str:
         parts.append("token abuse stolen credential foreign IP geolocation anomaly")
     if payload > 100000:
         parts.append("data exfiltration large payload response sensitive data export")
-
     if not parts:
         parts.append(f"API security anomaly {level} threat endpoint {endpoint}")
 
@@ -60,37 +56,45 @@ def _build_query(alert: dict) -> str:
 def generate_report(alert: dict) -> str:
     """
     Generate a forensic incident report for a single alert.
-    Returns the report string, or an error message if API call fails.
+    Requires GROQ_API_KEY environment variable.
     """
-    try:
-        import anthropic
-        client = anthropic.Anthropic()   # reads ANTHROPIC_API_KEY from env
+    api_key = os.environ.get("GROQ_API_KEY", "")
 
-        # RAG: retrieve relevant context
+    if not api_key:
+        return (
+            "[Oracle] GROQ_API_KEY not set. "
+            "Get a free key at console.groq.com → API Keys, "
+            "then run: set GROQ_API_KEY=gsk_... before starting uvicorn."
+        )
+
+    try:
+        from groq import Groq
+
+        # Step 1 — RAG retrieval
         retriever = get_retriever()
         query     = _build_query(alert)
         chunks    = retriever.retrieve(query, top_k=3)
 
-        # Build prompt
+        # Step 2 — Build prompt
         prompt = build_report_prompt(alert, chunks)
 
-        # Call Claude
-        message = client.messages.create(
-            model      = "claude-sonnet-4-20250514",
-            max_tokens = 400,
-            system     = SYSTEM_PROMPT,
-            messages   = [{"role": "user", "content": prompt}],
+        # Step 3 — Call Groq (Llama 3.1 70B — free tier)
+        client   = Groq(api_key=api_key)
+        response = client.chat.completions.create(
+            model    = "llama-3.3-70b-versatile",
+            messages = [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user",   "content": prompt},
+            ],
+            max_tokens  = 400,
+            temperature = 0.3,   # low temp = more factual, less creative
         )
 
-        report = message.content[0].text.strip()
-        return report
+        return response.choices[0].message.content.strip()
 
-    except anthropic.AuthenticationError:
-        return "[Oracle] API key not configured. Set ANTHROPIC_API_KEY environment variable."
     except Exception as e:
         return f"[Oracle] Report generation failed: {str(e)}"
 
 
-def generate_report_batch(alerts: list[dict]) -> list[str]:
-    """Generate reports for multiple alerts (sequential)."""
+def generate_report_batch(alerts: list) -> list:
     return [generate_report(a) for a in alerts]
