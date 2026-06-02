@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700&display=swap');
+
+:root {
+  --bg-0:#080b0f; --bg-1:#0d1117; --bg-2:#121820; --bg-3:#1a2230;
+  --border:#1e2d3d; --border-2:#243447;
+  --text-pri:#e2eaf4; --text-sec:#bbcad9; --text-dim:#cad3dc;
+  --cyan:#00d4ff; --cyan-dim:#00d4ff22;
+  --green:#00ff88; --green-dim:#00ff8815;
+  --yellow:#ffd23f; --yellow-dim:#ffd23f18;
+  --orange:#ff8c42; --orange-dim:#ff8c4218;
+  --red:#ff3b5c; --red-dim:#ff3b5c18;
+  --font-mono:'Share Tech Mono',monospace;
+  --font-body:'Barlow',sans-serif;
+  --font-cond:'Barlow Condensed',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{height:100%;
+  /* Background image (place your file at /public/images/dashboard-bg.jpg) */
+  /* Note: served from /images/... when placed in dashboard/public/images/ */
+  background:
+    /* slightly darker overlay to improve text contrast */
+    linear-gradient(rgba(8,11,15,0.45), rgba(8,11,15,0.45)),
+    url('/public/images/dashboard-bg.jpg') center/cover fixed no-repeat,
+    var(--bg-0);
+  color:var(--text-pri);font-family:var(--font-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg-1)}
+::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:2px}
+.level-NORMAL{color:var(--text-sec)}.level-LOW{color:var(--green)}.level-MEDIUM{color:var(--yellow)}.level-HIGH{color:var(--orange)}.level-CRITICAL{color:var(--red)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.badge-NORMAL{background:var(--bg-3);color:var(--text-sec)}.badge-LOW{background:var(--green-dim);color:var(--green)}.badge-MEDIUM{background:var(--yellow-dim);color:var(--yellow)}.badge-HIGH{background:var(--orange-dim);color:var(--orange)}.badge-CRITICAL{background:var(--red-dim);color:var(--red);animation:pulse-red 1.4s ease-in-out infinite}
+@keyframes pulse-red{0%,100%{box-shadow:0 0 0 0 #ff3b5c33}50%{box-shadow:0 0 0 5px #ff3b5c00}}
+.card{
+  /* Make cards translucent so the background photo shows through */
+  background: linear-gradient(180deg, rgba(18,24,32,0.72), rgba(18,24,32,0.55));
+  border: 1px solid rgba(36,52,71,0.42); /* slightly stronger border for separation */
+  border-radius:6px;padding:20px;
+  backdrop-filter: blur(4px) saturate(120%);
+  -webkit-backdrop-filter: blur(4px) saturate(120%);
+  box-shadow: 0 6px 18px rgba(2,6,12,0.45);
+  position:relative; /* for pseudo-element card background */
+  overflow:hidden;
+  transform: translateZ(0);
+  transition: transform 240ms ease, box-shadow 240ms ease;
+  will-change: transform;
+}
+
+/* Improve text legibility against the busy background */
+.card, .card * { text-shadow: 0 1px 2px rgba(0,0,0,0.7); }
+
+/* Card patterned background (use the provided attachment) */
+.card::before{
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('/public/images/card-pattern.jpg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.12; 
+  mix-blend-mode: normal;
+  z-index: 0;
+  transform: scale(1.02) translateY(0);
+  transition: transform 8s linear, opacity 320ms ease;
+  pointer-events: none;
+}
+
+/* ensure card content sits above the pattern */
+.card > * { position: relative; z-index: 1; }
+
+/* gentle pan animation for card pattern */
+@keyframes card-pan {
+  0% { transform: scale(1.02) translateY(0); }
+  100% { transform: scale(1.04) translateY(-6%); }
+}
+.card::before{ animation: card-pan 14s linear infinite alternate; }
+
+/* Hover/active emphasis */
+.card:hover{ transform: translateY(-6px); box-shadow: 0 18px 36px rgba(2,6,12,0.55); }
+.card:hover::before{ opacity: 0.14; transform: scale(1.06) translateY(-8%); }
+
+/* subtle entrance for cards */
+.card{ opacity: 0; transform: translateY(8px); animation: card-in 420ms cubic-bezier(.2,.9,.3,1) forwards; }
+@keyframes card-in{ to{ opacity:1; transform: translateY(0);} }
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-family:var(--font-cond);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-sec)}
+.mono{font-family:var(--font-mono)}
+.blink{animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.scan-line{position:relative;overflow:hidden}
+.scan-line::after{content:'';position:absolute;left:0;top:-100%;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.3;animation:scan 4s linear infinite}
+@keyframes scan{to{top:110%}}
