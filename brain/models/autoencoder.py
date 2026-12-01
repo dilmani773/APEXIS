@@ -15,6 +15,13 @@ At inference:
 Architecture: Input → 64 → 32 → 16[bottleneck] → 32 → 64 → Input
 Loss: MSE between input and reconstruction
 Anomaly score: normalised per-sample reconstruction MSE
+
+CALIBRATION NOTE: score() clips and normalizes using FIXED percentile
+bounds (1st/99th) learned from the TRAINING reconstruction-error
+distribution, not from whatever batch is currently being scored. This
+makes scores comparable across different evaluation datasets, rather
+than being re-scaled differently every time depending on what else is
+in the batch.
 """
 
 import numpy as np
@@ -32,7 +39,7 @@ from sklearn.metrics import (
 
 
 def _feat_cols(df: pd.DataFrame) -> list:
-    exclude = {"is_attack", "attack_type", "request_id"}
+    exclude = {"is_attack", "attack_type", "request_id", "ts"}
     return [c for c in df.columns
             if c not in exclude and pd.api.types.is_numeric_dtype(df[c])]
 
@@ -67,6 +74,8 @@ class ApexisAutoencoder:
         self.feature_cols = None
         self.train_losses = []
         self.is_trained   = False
+        self._err_p1      = None
+        self._err_p99     = None
         torch.manual_seed(random_state)
 
     def fit(self, df: pd.DataFrame):
@@ -105,6 +114,14 @@ class ApexisAutoencoder:
                 print(f"    Epoch {ep:>3}/{self.epochs}  loss={avg:.6f}")
 
         self.is_trained = True
+
+        # Fix normalization bounds using the TRAINING reconstruction-error
+        # distribution, so score() produces comparable values across any
+        # future dataset, not just whatever batch happens to be scored.
+        train_errors = self._errors(train)
+        self._err_p1  = float(np.percentile(train_errors, 1))
+        self._err_p99 = float(np.percentile(train_errors, 99))
+
         print("  [AE] Done ✓")
         return self
 
@@ -121,10 +138,18 @@ class ApexisAutoencoder:
         return np.array(errs)
 
     def score(self, df: pd.DataFrame) -> np.ndarray:
-        """Return anomaly score [0,1]. 1 = most anomalous."""
-        e         = self._errors(df)
-        p1, p99   = np.percentile(e, 1), np.percentile(e, 99)
-        clipped   = np.clip(e, p1, p99)
+        """Return anomaly score [0,1]. 1 = most anomalous.
+        Uses FIXED percentile bounds learned at training time, not the
+        current batch, so scores are comparable across different
+        evaluation sets."""
+        if self._err_p1 is None or self._err_p99 is None:
+            raise RuntimeError(
+                "Model was loaded from an older save file without calibration "
+                "bounds. Re-run recalibrate.py to fix this model."
+            )
+        e       = self._errors(df)
+        p1, p99 = self._err_p1, self._err_p99
+        clipped = np.clip(e, p1, p99)
         return (clipped - p1) / (p99 - p1 + 1e-9)
 
     def evaluate(self, df: pd.DataFrame) -> dict:
@@ -159,6 +184,7 @@ class ApexisAutoencoder:
                 "input_dim": len(self.feature_cols), "feature_cols": self.feature_cols,
                 "train_losses": self.train_losses,
                 "cfg": {"epochs": self.epochs, "batch_size": self.batch_size, "lr": self.lr},
+                "err_p1": self._err_p1, "err_p99": self._err_p99,
             }, f)
         print(f"  [AE] Saved → {path}")
 
@@ -171,5 +197,7 @@ class ApexisAutoencoder:
         obj.net = _Net(s["input_dim"]).to(obj.device)
         obj.net.load_state_dict(s["net_state"])
         obj.net.eval()
+        obj._err_p1  = s.get("err_p1")
+        obj._err_p99 = s.get("err_p99")
         obj.is_trained = True
         return obj

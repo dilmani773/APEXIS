@@ -49,3 +49,10 @@ oracle/faiss_index.pkl
 
 # DB
 data/*.db
+
+# Secrets and testbed wordlists
+passwords.txt
+emails.txt
+paths.txt
+hydra.restore
+*.bundle

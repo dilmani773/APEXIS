@@ -29,7 +29,7 @@ from brain.models.autoencoder import ApexisAutoencoder
 
 class ApexisEnsemble:
 
-    def __init__(self, w_if=0.45, w_ae=0.55):
+    def __init__(self, w_if=0.20, w_ae=0.80):
         assert abs(w_if + w_ae - 1.0) < 1e-6
         self.w_if      = w_if
         self.w_ae      = w_ae

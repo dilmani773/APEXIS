@@ -1,0 +1,44 @@
+{
+  "IsolationForest": {
+    "roc_auc": 0.9939,
+    "avg_precision": 0.9435,
+    "best_f1": 0.8796,
+    "best_threshold": 0.5119,
+    "attack_type_scores": {
+      "token_abuse": 0.3822,
+      "credential_stuffing": 0.5961,
+      "data_exfiltration": 0.7893,
+      "endpoint_scanning": 0.5455,
+      "rate_limit_abuse": 0.6729
+    },
+    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      1.00      0.99     94340\n      attack       0.94      0.83      0.88      5875\n\n    accuracy                           0.99    100215\n   macro avg       0.96      0.91      0.94    100215\nweighted avg       0.99      0.99      0.99    100215\n"
+  },
+  "Autoencoder": {
+    "roc_auc": 0.9895,
+    "avg_precision": 0.7891,
+    "best_f1": 0.8283,
+    "best_threshold": 0.9976,
+    "attack_type_scores": {
+      "token_abuse": 0.7436,
+      "credential_stuffing": 0.9941,
+      "data_exfiltration": 1.0,
+      "endpoint_scanning": 0.9447,
+      "rate_limit_abuse": 0.9848
+    },
+    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      0.99      0.99     94340\n      attack       0.81      0.85      0.83      5875\n\n    accuracy                           0.98    100215\n   macro avg       0.90      0.92      0.91    100215\nweighted avg       0.98      0.98      0.98    100215\n"
+  },
+  "Ensemble": {
+    "roc_auc": 0.9948,
+    "avg_precision": 0.947,
+    "best_f1": 0.8898,
+    "best_threshold": 0.9369,
+    "attack_type_scores": {
+      "token_abuse": 0.7074,
+      "credential_stuffing": 0.9543,
+      "data_exfiltration": 0.9789,
+      "endpoint_scanning": 0.9048,
+      "rate_limit_abuse": 0.9537
+    },
+    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      1.00      0.99     94340\n      attack       0.95      0.83      0.89      5875\n\n    accuracy                           0.99    100215\n   macro avg       0.97      0.92      0.94    100215\nweighted avg       0.99      0.99      0.99    100215\n"
+  }
+}

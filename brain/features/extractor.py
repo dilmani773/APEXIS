@@ -225,6 +225,7 @@ def build_feature_matrix(
     features = pd.concat([req_f, ip_f, user_f, uip_f, temp_f], axis=1)
 
     if include_labels:
+        features["ts"] = df["ts"].values
         features["is_attack"]   = df["is_attack"].values
         features["attack_type"] = df["attack_type"].fillna("").values
         features["request_id"]  = df["request_id"].values

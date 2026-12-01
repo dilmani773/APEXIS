@@ -1,0 +1,74 @@
+{
+  "ensemble_results": {
+    "IsolationForest": {
+      "roc_auc": 0.9939,
+      "avg_precision": 0.9435,
+      "best_f1": 0.8796,
+      "best_threshold": 0.53,
+      "attack_type_scores": {
+        "token_abuse": 0.3956,
+        "credential_stuffing": 0.6173,
+        "data_exfiltration": 0.8175,
+        "endpoint_scanning": 0.5649,
+        "rate_limit_abuse": 0.6969
+      },
+      "report": "              precision    recall  f1-score   support\n\n      normal       0.99      1.00      0.99     94340\n      attack       0.94      0.83      0.88      5875\n\n    accuracy                           0.99    100215\n   macro avg       0.96      0.91      0.94    100215\nweighted avg       0.99      0.99      0.99    100215\n"
+    },
+    "Autoencoder": {
+      "roc_auc": 0.9928,
+      "avg_precision": 0.9043,
+      "best_f1": 0.8297,
+      "best_threshold": 0.1066,
+      "attack_type_scores": {
+        "token_abuse": 0.0861,
+        "credential_stuffing": 0.4517,
+        "data_exfiltration": 1.0,
+        "endpoint_scanning": 0.2777,
+        "rate_limit_abuse": 0.5282
+      },
+      "report": "              precision    recall  f1-score   support\n\n      normal       0.99      0.99      0.99     94340\n      attack       0.82      0.84      0.83      5875\n\n    accuracy                           0.98    100215\n   macro avg       0.90      0.91      0.91    100215\nweighted avg       0.98      0.98      0.98    100215\n"
+    },
+    "Ensemble": {
+      "roc_auc": 0.9947,
+      "avg_precision": 0.9278,
+      "best_f1": 0.8598,
+      "best_threshold": 0.1394,
+      "attack_type_scores": {
+        "token_abuse": 0.1171,
+        "credential_stuffing": 0.4682,
+        "data_exfiltration": 0.9817,
+        "endpoint_scanning": 0.3064,
+        "rate_limit_abuse": 0.545
+      },
+      "report": "              precision    recall  f1-score   support\n\n      normal       0.99      0.99      0.99     94340\n      attack       0.86      0.86      0.86      5875\n\n    accuracy                           0.98    100215\n   macro avg       0.93      0.93      0.93    100215\nweighted avg       0.98      0.98      0.98    100215\n"
+    }
+  },
+  "baseline": {
+    "precision": 0.951,
+    "recall": 0.3537,
+    "f1": 0.5156
+  },
+  "selected_weights": {
+    "w_if": 0.1,
+    "w_ae": 0.9
+  },
+  "cv_mean_f1_per_weight": {
+    "0.0": 0.8509,
+    "0.1": 0.8711,
+    "0.2": 0.8689,
+    "0.3": 0.862,
+    "0.4": 0.8544,
+    "0.5": 0.8461,
+    "0.6": 0.8383,
+    "0.7": 0.8286,
+    "0.8": 0.8196,
+    "0.9": 0.8104,
+    "1.0": 0.7976
+  },
+  "split": {
+    "trainval_rows": 400856,
+    "test_rows": 100215,
+    "cv_folds": 4,
+    "seed": 42
+  }
+}

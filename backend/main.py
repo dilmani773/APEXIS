@@ -1,68 +1,67 @@
 """
-APEXIS · Phase 3 — FastAPI Backend
-────────────────────────────────────
-Entry point for the APEXIS API server.
+APEXIS · FastAPI Backend
+─────────────────────────
+Serves both the API and the React dashboard static files.
 
-Endpoints:
-  POST /ingest          — score a batch of raw log records
-  GET  /alerts          — paginated flagged alerts
-  GET  /alerts/{id}     — single alert detail
-  GET  /stats           — dashboard summary stats
-  GET  /health          — liveness check
-  WS   /stream          — WebSocket live alert stream
-  GET  /docs            — Swagger UI (auto-generated)
-
-Usage:
+Local dev:
   uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+
+HF Spaces / Docker:
+  uvicorn backend.main:app --host 0.0.0.0 --port 7860
 """
-from dotenv import load_dotenv
-load_dotenv()
 
 import sys
-import asyncio
-import json
+import os
 from pathlib import Path
+
+# Load .env if present (local dev)
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from datetime import datetime
 from typing import List
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from backend.core.database    import init_db
+from backend.core.database     import init_db
 from backend.core.model_loader import load_models
-from backend.models.schemas   import HealthResponse
-from backend.routers          import ingest, alerts, stats, incidents
+from backend.models.schemas    import HealthResponse
+from backend.routers           import ingest, alerts, stats, incidents
 
-
-# ── App factory ───────────────────────────────────────────────────────────────
+# ── App ───────────────────────────────────────────────────────────────────────
 
 app = FastAPI(
     title       = "APEXIS API",
     description = "ML-powered API threat intelligence engine",
     version     = "1.0.0",
-    docs_url    = "/docs",
-    redoc_url   = "/redoc",
+    docs_url    = "/api/docs",
+    redoc_url   = "/api/redoc",
 )
 
-# Allow React frontend on localhost:3000
+# CORS — permissive for demo deployment
 app.add_middleware(
     CORSMiddleware,
-    allow_origins     = ["http://localhost:3001", "http://127.0.0.1:3001"],
+    allow_origins     = ["*"],
     allow_credentials = True,
     allow_methods     = ["*"],
     allow_headers     = ["*"],
 )
 
-# Register routers
+# ── API routers ───────────────────────────────────────────────────────────────
 app.include_router(ingest.router)
 app.include_router(alerts.router)
 app.include_router(stats.router)
 app.include_router(incidents.router)
 
-
-# ── Startup / shutdown ────────────────────────────────────────────────────────
+# ── Startup ───────────────────────────────────────────────────────────────────
 
 @app.on_event("startup")
 async def startup():
@@ -70,8 +69,7 @@ async def startup():
     await init_db()
     print("[apexis] Database initialised ✓")
     load_models()
-    print("[apexis] Ready to serve requests ✓\n")
-
+    print("[apexis] Ready ✓\n")
 
 # ── Health ────────────────────────────────────────────────────────────────────
 
@@ -83,23 +81,19 @@ async def health():
         model_loaded = _ensemble is not None,
     )
 
-
 # ── WebSocket live stream ─────────────────────────────────────────────────────
 
 class ConnectionManager:
-    """Manages active WebSocket connections for the live alert stream."""
-
     def __init__(self):
         self.active: List[WebSocket] = []
 
     async def connect(self, ws: WebSocket):
         await ws.accept()
         self.active.append(ws)
-        print(f"[ws] Client connected. Active: {len(self.active)}")
 
     def disconnect(self, ws: WebSocket):
-        self.active.remove(ws)
-        print(f"[ws] Client disconnected. Active: {len(self.active)}")
+        if ws in self.active:
+            self.active.remove(ws)
 
     async def broadcast(self, message: dict):
         dead = []
@@ -117,15 +111,9 @@ manager = ConnectionManager()
 
 @app.websocket("/stream")
 async def websocket_stream(websocket: WebSocket):
-    """
-    Live alert stream over WebSocket.
-    The React dashboard connects here to get real-time alerts
-    without polling the REST API every second.
-    """
     await manager.connect(websocket)
     try:
         while True:
-            # Keep connection alive — client can send pings
             data = await websocket.receive_text()
             if data == "ping":
                 await websocket.send_json({"type": "pong", "ts": datetime.utcnow().isoformat()})
@@ -133,10 +121,31 @@ async def websocket_stream(websocket: WebSocket):
         manager.disconnect(websocket)
 
 
-async def broadcast_alert(alert: dict):
-    """Called by ingest router when a new CRITICAL/HIGH alert is created."""
-    await manager.broadcast({"type": "alert", "data": alert})
+app.state.broadcast_alert = manager.broadcast
 
+# ── Serve React dashboard (production build) ──────────────────────────────────
 
-# Make broadcast_alert accessible to routers
-app.state.broadcast_alert = broadcast_alert
+DASHBOARD_BUILD = Path(__file__).parent.parent / "dashboard" / "build"
+
+if DASHBOARD_BUILD.exists():
+    app.mount(
+        "/static",
+        StaticFiles(directory=str(DASHBOARD_BUILD / "static")),
+        name="static",
+    )
+
+    @app.get("/", include_in_schema=False)
+    async def serve_root():
+        return FileResponse(str(DASHBOARD_BUILD / "index.html"))
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        if full_path.startswith(("health", "ingest", "alerts", "stats",
+                                  "incidents", "stream", "api")):
+            from fastapi import HTTPException
+            raise HTTPException(status_code=404)
+        index = DASHBOARD_BUILD / "index.html"
+        if index.exists():
+            return FileResponse(str(index))
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404)

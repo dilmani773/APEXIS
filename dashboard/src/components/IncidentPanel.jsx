@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import axios from 'axios';
 
 function Row({ label, value, mono, color }) {
@@ -55,10 +55,17 @@ export default function IncidentPanel({ alert, onClose }) {
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState(null);
 
-  // Reset report when alert changes
+  const panelRef  = useRef(null);   // outer scroll container
+  const reportRef = useRef(null);   // the report/button block itself
+
+  // Reset report when alert changes, AND scroll panel back to top so the
+  // new alert's header, gauges, and report button are immediately visible.
   React.useEffect(() => {
     setReport(alert?.llm_report || null);
     setError(null);
+    if (panelRef.current) {
+      panelRef.current.scrollTop = 0;
+    }
   }, [alert?.id]);
 
   if (!alert) {
@@ -84,6 +91,11 @@ export default function IncidentPanel({ alert, onClose }) {
         `http://localhost:8000/incidents/${alert.id}/report`
       );
       setReport(data.report);
+      // Once the report lands, bring it into view automatically instead of
+      // making the user hunt for it.
+      setTimeout(() => {
+        reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
     } catch (e) {
       setError(e.response?.data?.detail || e.message);
     } finally {
@@ -92,7 +104,7 @@ export default function IncidentPanel({ alert, onClose }) {
   };
 
   return (
-    <div style={{ height:'100%', display:'flex', flexDirection:'column' }}>
+    <div ref={panelRef} style={{ height:'100%', overflowY:'auto', display:'flex', flexDirection:'column' }}>
 
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:16 }}>
@@ -127,22 +139,10 @@ export default function IncidentPanel({ alert, onClose }) {
         <GaugeArc score={alert.ae_score}     color="var(--green)" label="Autoencoder" />
       </div>
 
-      {/* Field rows */}
-      <div style={{ flex:1, overflowY:'auto' }}>
-        <Row label="Timestamp"  value={alert.timestamp.slice(0,19).replace('T',' ')} mono />
-        <Row label="IP Address" value={alert.ip_address}  mono color="var(--cyan)" />
-        <Row label="User ID"    value={alert.user_id}     mono />
-        <Row label="Endpoint"   value={alert.endpoint}    mono />
-        <Row label="Method"     value={alert.method}      mono />
-        <Row label="Status"     value={alert.status_code} mono
-          color={alert.status_code >= 400 ? 'var(--red)' : 'var(--green)'} />
-        <Row label="Country"    value={alert.country_code} mono
-          color={alert.country_code === 'XX' ? 'var(--red)' : 'var(--text-pri)'} />
-        <Row label="User Agent" value={alert.user_agent.slice(0,38)+'...'} />
-      </div>
-
-      {/* LLM Report section */}
-      <div style={{ marginTop:16 }}>
+      {/* LLM Report section — MOVED here, right after the gauges, so the
+          button (or the generated report) is visible immediately without
+          scrolling past the field details below. */}
+      <div ref={reportRef} style={{ marginBottom:16 }}>
         {report ? (
           <div style={{
             padding:14, background:'var(--bg-2)', borderRadius:6,
@@ -156,7 +156,7 @@ export default function IncidentPanel({ alert, onClose }) {
             <div style={{
               fontFamily:'var(--font-body)', fontSize:'12px',
               color:'var(--text-sec)', lineHeight:1.7,
-              maxHeight:160, overflowY:'auto',
+              maxHeight:220, overflowY:'auto',
             }}>{report}</div>
           </div>
         ) : (
@@ -183,6 +183,21 @@ export default function IncidentPanel({ alert, onClose }) {
             color:'var(--red)',
           }}>✗ {error}</div>
         )}
+      </div>
+
+      {/* Field rows — now below the report/button, and scrolls on its own
+          if it runs long, without pushing the button out of view. */}
+      <div style={{ flex:1, minHeight:0, overflowY:'auto' }}>
+        <Row label="Timestamp"  value={alert.timestamp.slice(0,19).replace('T',' ')} mono />
+        <Row label="IP Address" value={alert.ip_address}  mono color="var(--cyan)" />
+        <Row label="User ID"    value={alert.user_id}     mono />
+        <Row label="Endpoint"   value={alert.endpoint}    mono />
+        <Row label="Method"     value={alert.method}      mono />
+        <Row label="Status"     value={alert.status_code} mono
+          color={alert.status_code >= 400 ? 'var(--red)' : 'var(--green)'} />
+        <Row label="Country"    value={alert.country_code} mono
+          color={alert.country_code === 'XX' ? 'var(--red)' : 'var(--text-pri)'} />
+        <Row label="User Agent" value={alert.user_agent.slice(0,38)+'...'} />
       </div>
     </div>
   );

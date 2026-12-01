@@ -15,6 +15,12 @@ anomaly_score = avg path length across all trees
 
 Key advantage: purely UNSUPERVISED — no labels needed at training time.
 This is realistic for production where you don't know attack patterns ahead.
+
+CALIBRATION NOTE: score() uses FIXED normalization bounds learned during
+fit(), not the min/max of whatever batch is currently being scored. This
+makes scores comparable across different evaluation datasets (e.g. a
+synthetic test set vs. real-world traffic), rather than being re-scaled
+differently every time depending on what else is in the batch.
 """
 
 import numpy as np
@@ -30,7 +36,7 @@ from sklearn.metrics import (
 
 
 def _feat_cols(df: pd.DataFrame) -> list:
-    exclude = {"is_attack", "attack_type", "request_id"}
+    exclude = {"is_attack", "attack_type", "request_id", "ts"}
     return [c for c in df.columns
             if c not in exclude and pd.api.types.is_numeric_dtype(df[c])]
 
@@ -47,6 +53,8 @@ class ApexisIsolationForest:
         )
         self.feature_cols = None
         self.is_trained   = False
+        self._score_lo    = None
+        self._score_hi    = None
 
     def fit(self, df: pd.DataFrame):
         self.feature_cols = _feat_cols(df)
@@ -55,17 +63,33 @@ class ApexisIsolationForest:
         X_sc = self.scaler.fit_transform(X)
         self.model.fit(X_sc)
         self.is_trained = True
+
+        # Fix normalization bounds using the TRAINING distribution, so
+        # score() produces comparable values across any future dataset,
+        # not just whatever batch happens to be passed in at inference time.
+        raw = self.model.decision_function(X_sc)
+        flipped = -raw
+        self._score_lo = float(flipped.min())
+        self._score_hi = float(flipped.max())
+
         print("  [IF] Done ✓")
         return self
 
     def score(self, df: pd.DataFrame) -> np.ndarray:
-        """Return anomaly probability [0,1]. 1 = most anomalous."""
+        """Return anomaly probability [0,1]. 1 = most anomalous.
+        Uses FIXED bounds learned at training time, not the current
+        batch, so scores are comparable across different evaluation sets."""
+        if self._score_lo is None or self._score_hi is None:
+            raise RuntimeError(
+                "Model was loaded from an older save file without calibration "
+                "bounds. Re-run recalibrate.py to fix this model."
+            )
         X    = df[self.feature_cols].values.astype(np.float32)
         X_sc = self.scaler.transform(X)
         raw  = self.model.decision_function(X_sc)   # lower = more anomalous
         flipped = -raw
-        lo, hi  = flipped.min(), flipped.max()
-        return (flipped - lo) / (hi - lo + 1e-9)
+        lo, hi = self._score_lo, self._score_hi
+        return np.clip((flipped - lo) / (hi - lo + 1e-9), 0.0, 1.0)
 
     def evaluate(self, df: pd.DataFrame) -> dict:
         scores = self.score(df)
@@ -94,8 +118,11 @@ class ApexisIsolationForest:
     def save(self, path: str):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with open(path, "wb") as f:
-            pickle.dump({"scaler": self.scaler, "model": self.model,
-                         "feature_cols": self.feature_cols}, f)
+            pickle.dump({
+                "scaler": self.scaler, "model": self.model,
+                "feature_cols": self.feature_cols,
+                "score_lo": self._score_lo, "score_hi": self._score_hi,
+            }, f)
         print(f"  [IF] Saved → {path}")
 
     @classmethod
@@ -104,5 +131,7 @@ class ApexisIsolationForest:
             s = pickle.load(f)
         obj = cls()
         obj.scaler, obj.model, obj.feature_cols = s["scaler"], s["model"], s["feature_cols"]
+        obj._score_lo = s.get("score_lo")
+        obj._score_hi = s.get("score_hi")
         obj.is_trained = True
         return obj
