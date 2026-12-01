@@ -56,22 +56,58 @@ API Logs → Feature Engineering (62 features)
 
 ## Model Performance
 
-Trained on **501,071 synthetic API log records** spanning a full year (2024).
+### Evaluation setup
+
+- **Data:** 501,071 synthetic API log records spanning a full year (2024), 6 attack types.
+- **Split:** chronological. The last 20% of records (100,215 rows) form an untouched test set.
+- **Weight selection:** 4-fold expanding-window (blocked) temporal cross validation inside the train/validation period only. Selected weights: `w_IF = 0.10`, `w_AE = 0.90` (mean CV F1 = 0.871).
+- **Baseline:** a rule-based detector of the kind common in API gateways (401 rate > 50% with 10+ requests in 60s, or 429 rate > 50%).
+
+### Results on the held-out synthetic test set (n = 100,215)
 
 | Model | ROC-AUC | Avg Precision | Best F1 |
 |---|---|---|---|
-| Isolation Forest | 0.9813 | 0.8844 | 0.8026 |
-| Autoencoder | 0.9941 | 0.9425 | 0.8707 |
-| **Ensemble** | **0.9888** | **0.9302** | **0.8571** |
+| Rule-based baseline | - | - | 0.516 |
+| Isolation Forest | 0.9939 | 0.9435 | 0.8796 |
+| Autoencoder | 0.9895 | 0.7891 | 0.8283 |
+| **Ensemble** | **0.9948** | **0.9470** | **0.8898** |
 
-```
-Ensemble Classification Report (threshold=0.214):
+Source: `brain/saved_models/eval_results_recalibrated.json`. Best F1 is reported at the threshold that maximises F1 on the evaluated data, so it is slightly optimistic. ROC-AUC and average precision are threshold free.
 
-              precision    recall  f1-score   support
-      normal       0.98      0.99      0.99    460,000
-      attack       0.90      0.82      0.86     41,071
-    accuracy                           0.98    501,071
-```
+---
+
+## Real-World Evaluation
+
+High scores on synthetic data do not prove a detector works on real traffic. To test this, I built a small real-traffic testbed (`testbed/`):
+
+- A FastAPI test application with realistic endpoints (login, product listing, user export, admin), logging in the same format as the synthetic data.
+- **Normal traffic:** Locust, about 20 concurrent simulated users for about 30 minutes.
+- **Real attacks** with real tools and scripts: credential stuffing, endpoint scanning (ffuf), rate-limit bursts, data exfiltration, token abuse with spoofed IPs, and bot scraping.
+- Each attack script tags its own requests, so labels are reliable.
+- **Result:** 10,541 labelled requests, 458 of them attacks (4.3%), across all six attack types.
+
+### Results on real testbed data (n = 10,541)
+
+| Metric | Per-batch scaling | Fixed calibration (correct) |
+|---|---|---|
+| ROC-AUC | 0.657 | **0.212** |
+| Avg Precision | 0.104 | 0.026 |
+| F1 | 0.246 | 0.087 |
+
+### Findings
+
+1. **A large synthetic-to-real gap.** The same models that reach ROC-AUC 0.995 on synthetic data fall to 0.212 on real traffic. Models trained only on this synthetic data should not be trusted on real traffic without adaptation.
+2. **It is not a labelling or sign error.** Mean scores for every real attack type are above 0.94, in the expected direction. The low ROC-AUC comes from **score saturation**: real reconstruction errors and isolation path lengths fall outside the training-derived calibration bounds, so attacks and normal requests are clipped to nearly the same score.
+3. **Per-batch score scaling can hide generalisation failure.** Rescaling scores using only the current batch re-fits the range to unfamiliar data and made the model look better (0.657) than it really is (0.212). Fixed calibration from the training distribution reveals the true gap. This is a pitfall worth checking in any anomaly detection evaluation.
+
+### Limitations
+
+- The real dataset is small (as few as 4 attack rows for some types), collected in one run, with no confidence intervals.
+- The testbed is a simplified application, not production infrastructure.
+- No adversarial robustness testing yet.
+- Token abuse is the weakest attack type even on synthetic data.
+
+**Next steps:** train on mixed real and synthetic data, domain adaptation, repeated real-world runs with bootstrapped confidence intervals, and adversarial testing.
 
 See [docs/MODEL_CARD.md](docs/MODEL_CARD.md) for full details.
 
@@ -159,7 +195,7 @@ python run_forge.py --quick   # 50K records for testing
 
 ```bash
 python brain/train.py --epochs 30
-# Expected: ROC-AUC ~0.988, F1 ~0.857
+# Chronological split + temporal CV. Expected on synthetic test: ROC-AUC ~0.995, F1 ~0.89
 ```
 
 ### 5. Start backend
