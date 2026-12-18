@@ -16,12 +16,19 @@ Architecture: Input → 64 → 32 → 16[bottleneck] → 32 → 64 → Input
 Loss: MSE between input and reconstruction
 Anomaly score: normalised per-sample reconstruction MSE
 
-CALIBRATION NOTE: score() clips and normalizes using FIXED percentile
-bounds (1st/99th) learned from the TRAINING reconstruction-error
-distribution, not from whatever batch is currently being scored. This
-makes scores comparable across different evaluation datasets, rather
-than being re-scaled differently every time depending on what else is
-in the batch.
+CALIBRATION NOTE (v2): score() maps the raw reconstruction error to
+[0,1] with a SIGMOID on the log-scaled, z-normalised error, using the
+mean/std of log1p(error) measured on the TRAINING reconstruction-error
+distribution only. This replaces an earlier hard-clip calibration
+(clip to the training p1/p99 bounds, then linearly rescale) which
+caused almost every row of a dataset whose error distribution sits on
+a different scale than training (e.g. real traffic vs. synthetic
+training data) to get clipped to the same value and tied at 1.0 --
+destroying the ranking the raw error still carries. A sigmoid never
+hard-ties scores the way a clip does, so the ranking (and therefore
+ROC-AUC) survives even when the real-world error scale differs from
+the training scale. The calibration constants still come ONLY from
+the training split, never from the data being scored.
 """
 
 import numpy as np
@@ -74,8 +81,13 @@ class ApexisAutoencoder:
         self.feature_cols = None
         self.train_losses = []
         self.is_trained   = False
-        self._err_p1      = None
-        self._err_p99     = None
+        # New (v2) calibration: sigmoid on z-scored log1p(error)
+        self._log_mu    = None
+        self._log_sigma = None
+        # Kept for reference / backward-compatible diagnostics only.
+        # score() no longer uses these.
+        self._err_p1  = None
+        self._err_p99 = None
         torch.manual_seed(random_state)
 
     def fit(self, df: pd.DataFrame):
@@ -115,12 +127,14 @@ class ApexisAutoencoder:
 
         self.is_trained = True
 
-        # Fix normalization bounds using the TRAINING reconstruction-error
-        # distribution, so score() produces comparable values across any
-        # future dataset, not just whatever batch happens to be scored.
+        # Calibrate using the TRAINING reconstruction-error distribution only.
         train_errors = self._errors(train)
         self._err_p1  = float(np.percentile(train_errors, 1))
         self._err_p99 = float(np.percentile(train_errors, 99))
+
+        log_err = np.log1p(train_errors)
+        self._log_mu    = float(log_err.mean())
+        self._log_sigma = float(log_err.std() or 1e-6)
 
         print("  [AE] Done ✓")
         return self
@@ -138,19 +152,21 @@ class ApexisAutoencoder:
         return np.array(errs)
 
     def score(self, df: pd.DataFrame) -> np.ndarray:
-        """Return anomaly score [0,1]. 1 = most anomalous.
-        Uses FIXED percentile bounds learned at training time, not the
-        current batch, so scores are comparable across different
-        evaluation sets."""
-        if self._err_p1 is None or self._err_p99 is None:
+        """Return anomaly score in (0,1). 1 = most anomalous.
+        Uses a sigmoid on the z-scored log1p(reconstruction error), with
+        mean/std fixed at TRAINING time (never recomputed from the data
+        being scored). Unlike a hard clip, this never ties unrelated
+        error magnitudes to the same value, so ranking (and ROC-AUC)
+        survives even when a dataset's error scale differs a lot from
+        the training scale."""
+        if self._log_mu is None or self._log_sigma is None:
             raise RuntimeError(
-                "Model was loaded from an older save file without calibration "
-                "bounds. Re-run recalibrate.py to fix this model."
+                "Model was saved without v2 (sigmoid) calibration. "
+                "Re-run recalibrate.py to fix this model."
             )
-        e       = self._errors(df)
-        p1, p99 = self._err_p1, self._err_p99
-        clipped = np.clip(e, p1, p99)
-        return (clipped - p1) / (p99 - p1 + 1e-9)
+        e = self._errors(df)
+        z = (np.log1p(e) - self._log_mu) / (self._log_sigma + 1e-9)
+        return 1.0 / (1.0 + np.exp(-z))
 
     def evaluate(self, df: pd.DataFrame) -> dict:
         scores = self.score(df)
@@ -185,6 +201,7 @@ class ApexisAutoencoder:
                 "train_losses": self.train_losses,
                 "cfg": {"epochs": self.epochs, "batch_size": self.batch_size, "lr": self.lr},
                 "err_p1": self._err_p1, "err_p99": self._err_p99,
+                "log_mu": self._log_mu, "log_sigma": self._log_sigma,
             }, f)
         print(f"  [AE] Saved → {path}")
 
@@ -197,7 +214,9 @@ class ApexisAutoencoder:
         obj.net = _Net(s["input_dim"]).to(obj.device)
         obj.net.load_state_dict(s["net_state"])
         obj.net.eval()
-        obj._err_p1  = s.get("err_p1")
-        obj._err_p99 = s.get("err_p99")
+        obj._err_p1    = s.get("err_p1")
+        obj._err_p99   = s.get("err_p99")
+        obj._log_mu    = s.get("log_mu")
+        obj._log_sigma = s.get("log_sigma")
         obj.is_trained = True
         return obj

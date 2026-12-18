@@ -35,8 +35,8 @@ COLUMNS = [
 _session_counts = defaultdict(int)
 
 # A small pool of "valid" users/tokens, for realistic auth behavior
-VALID_TOKENS = {f"tok_user{i}": f"user{i}" for i in range(1, 21)}
-VALID_LOGINS = {f"user{i}@example.com": "correcthorsebatterystaple" for i in range(1, 21)}
+VALID_TOKENS = {f"tok_user{i}": f"user{i}" for i in range(1, 201)}
+VALID_LOGINS = {f"user{i}@example.com": "correcthorsebatterystaple" for i in range(1, 201)}
 
 # Some fake product/data payloads so responses have realistic size
 FAKE_PRODUCTS = [{"id": i, "name": f"Product {i}", "price": 9.99 + i} for i in range(1, 51)]
@@ -129,7 +129,7 @@ async def products(request: Request):
     t0 = time.time()
     sid = _session_id(request)
     resp = {"products": FAKE_PRODUCTS}
-    _log_request(request, "/products", 200, t0, len(str(resp)), "anonymous", "none", sid)
+    _log_request(request, "/products", 200, t0, len(str(resp)), ("anon_" + sid), "none", sid)
     return resp
 
 
@@ -166,7 +166,7 @@ async def admin_users(request: Request):
 async def health(request: Request):
     t0 = time.time()
     sid = _session_id(request)
-    _log_request(request, "/health", 200, t0, 15, "anonymous", "none", sid)
+    _log_request(request, "/health", 200, t0, 15, ("anon_" + sid), "none", sid)
     return {"status": "ok"}
 
 
@@ -175,5 +175,5 @@ async def catch_all(full_path: str, request: Request):
     # Anything not matched above -- useful for endpoint-scanning attacks
     t0 = time.time()
     sid = _session_id(request)
-    _log_request(request, f"/{full_path}", 404, t0, 9, "anonymous", "none", sid)
+    _log_request(request, f"/{full_path}", 404, t0, 9, ("anon_" + sid), "none", sid)
     return JSONResponse(status_code=404, content={"detail": "not found"})
