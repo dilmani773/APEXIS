@@ -54,13 +54,8 @@ async def get_stats(db: AsyncSession = Depends(get_db)):
         .where(AlertModel.created_at >= cutoff)
     )).scalar() or 0
 
-    # Rough total requests estimate (flagged / 8.2% attack ratio)
-    total_requests_est = int(total / 0.082) if total > 0 else 0
-
     return StatsResponse(
-        total_requests  = total_requests_est,
         total_flagged   = total,
-        flag_rate       = round(total / max(total_requests_est, 1), 4),
         by_threat_level = by_level,
         top_flagged_ips = top_ips,
         top_flagged_eps = top_eps,

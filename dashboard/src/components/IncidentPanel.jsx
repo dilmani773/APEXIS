@@ -156,7 +156,7 @@ export default function IncidentPanel({ alert, onClose }) {
             <div style={{
               fontFamily:'var(--font-body)', fontSize:'12px',
               color:'var(--text-sec)', lineHeight:1.7,
-              maxHeight:220, overflowY:'auto',
+              maxHeight:'none',
             }}>{report}</div>
           </div>
         ) : (

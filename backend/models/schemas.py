@@ -99,9 +99,7 @@ class Incident(BaseModel):
 # ── Stats ─────────────────────────────────────────────────────────────────────
 
 class StatsResponse(BaseModel):
-    total_requests:    int
     total_flagged:     int
-    flag_rate:         float
     by_threat_level:   dict
     top_flagged_ips:   List[dict]
     top_flagged_eps:   List[dict]

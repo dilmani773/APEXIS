@@ -29,7 +29,7 @@ function StatCard({ label, value, sub, color, glow }) {
 
 export default function StatCards({ stats }) {
   if (!stats) return null;
-  const { total_flagged, by_threat_level, recent_24h, flag_rate } = stats;
+  const { total_flagged, by_threat_level, recent_24h } = stats;
 
   const critical = by_threat_level?.CRITICAL || 0;
   const high     = by_threat_level?.HIGH     || 0;
@@ -40,7 +40,7 @@ export default function StatCards({ stats }) {
       <StatCard
         label="Total Flagged"
         value={total_flagged.toLocaleString()}
-        sub={`${(flag_rate * 100).toFixed(1)}% flag rate`}
+        sub="All alerts raised"
         color="var(--cyan)"
         glow
       />

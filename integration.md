@@ -765,4 +765,4 @@ Areas where contributions are especially valuable:
 
 ---
 
-*See also: [README.md](README.md) · [MODEL_CARD.md](docs/MODELCARD.md)*
+*See also: [README.md](README.md) · [MODEL_CARD.md](docs/MODEL_CARD.md)*
