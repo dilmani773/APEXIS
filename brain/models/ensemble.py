@@ -11,12 +11,14 @@ AE  → great for behavioral pattern anomalies (sequential attack campaigns)
 Together they cover all 6 attack types better than either alone.
 
 Final score = w_if × IF_score + w_ae × AE_score
-The validated weights (from 4-fold blocked temporal cross-validation, see
-testbed/recalibrate.py) are w_if=0.10, w_ae=0.90: the Autoencoder is
-weighted much more heavily because it captures temporal campaign
-patterns, which the held-out evaluation showed matter more for this
-dataset. The constructor defaults below match these validated weights;
-pass different values only if you have re-run the weight search.
+The weights come from 4-fold expanding-window blocked temporal
+cross-validation on the train+val pool only (brain/train.py). After the
+Dec 2026 generator fixes (label leaks removed, per-user IP pools) and the
+identity-flag scaling in the Autoencoder, the search selected
+w_if=0.40, w_ae=0.60 (mean CV F1 = 0.913). The earlier 0.10/0.90 weights
+were selected on the old, leaky data and no longer apply. The constructor
+defaults below match the current weights; re-run brain/train.py if the
+data or features change.
 """
 
 import json
@@ -34,7 +36,7 @@ from brain.models.autoencoder import ApexisAutoencoder
 
 class ApexisEnsemble:
 
-    def __init__(self, w_if=0.10, w_ae=0.90):
+    def __init__(self, w_if=0.40, w_ae=0.60):
         assert abs(w_if + w_ae - 1.0) < 1e-6
         self.w_if      = w_if
         self.w_ae      = w_ae

@@ -1,44 +1,47 @@
 {
   "IsolationForest": {
-    "roc_auc": 0.9939,
-    "avg_precision": 0.9435,
-    "best_f1": 0.8796,
-    "best_threshold": 0.5119,
+    "roc_auc": 0.9746,
+    "avg_precision": 0.8968,
+    "best_f1": 0.8399,
+    "best_threshold": 0.4201,
     "attack_type_scores": {
-      "token_abuse": 0.3822,
-      "credential_stuffing": 0.5961,
-      "data_exfiltration": 0.7893,
-      "endpoint_scanning": 0.5455,
-      "rate_limit_abuse": 0.6729
+      "rate_limit_abuse": 0.6315,
+      "data_exfiltration": 0.7313,
+      "token_abuse": 0.427,
+      "bot_scraping": 0.3737,
+      "credential_stuffing": 0.5894,
+      "endpoint_scanning": 0.5493
     },
-    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      1.00      0.99     94340\n      attack       0.94      0.83      0.88      5875\n\n    accuracy                           0.99    100215\n   macro avg       0.96      0.91      0.94    100215\nweighted avg       0.99      0.99      0.99    100215\n"
+    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      0.99      0.99     92951\n      attack       0.85      0.83      0.84      7192\n\n    accuracy                           0.98    100143\n   macro avg       0.92      0.91      0.91    100143\nweighted avg       0.98      0.98      0.98    100143\n"
   },
   "Autoencoder": {
-    "roc_auc": 0.9895,
-    "avg_precision": 0.7891,
-    "best_f1": 0.8283,
-    "best_threshold": 0.9976,
+    "roc_auc": 0.9956,
+    "avg_precision": 0.9504,
+    "best_f1": 0.9039,
+    "best_threshold": 0.9918,
     "attack_type_scores": {
-      "token_abuse": 0.7436,
-      "credential_stuffing": 0.9941,
+      "rate_limit_abuse": 0.992,
       "data_exfiltration": 1.0,
-      "endpoint_scanning": 0.9447,
-      "rate_limit_abuse": 0.9848
+      "token_abuse": 0.996,
+      "bot_scraping": 0.9748,
+      "credential_stuffing": 0.9967,
+      "endpoint_scanning": 0.9517
     },
-    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      0.99      0.99     94340\n      attack       0.81      0.85      0.83      5875\n\n    accuracy                           0.98    100215\n   macro avg       0.90      0.92      0.91    100215\nweighted avg       0.98      0.98      0.98    100215\n"
+    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      0.99      0.99     92951\n      attack       0.91      0.90      0.90      7192\n\n    accuracy                           0.99    100143\n   macro avg       0.95      0.95      0.95    100143\nweighted avg       0.99      0.99      0.99    100143\n"
   },
   "Ensemble": {
-    "roc_auc": 0.9948,
-    "avg_precision": 0.947,
-    "best_f1": 0.8898,
-    "best_threshold": 0.9369,
+    "roc_auc": 0.9965,
+    "avg_precision": 0.9693,
+    "best_f1": 0.917,
+    "best_threshold": 0.9234,
     "attack_type_scores": {
-      "token_abuse": 0.7074,
-      "credential_stuffing": 0.9543,
-      "data_exfiltration": 0.9789,
-      "endpoint_scanning": 0.9048,
-      "rate_limit_abuse": 0.9537
+      "rate_limit_abuse": 0.956,
+      "data_exfiltration": 0.9731,
+      "token_abuse": 0.9391,
+      "bot_scraping": 0.9147,
+      "credential_stuffing": 0.956,
+      "endpoint_scanning": 0.9115
     },
-    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      1.00      0.99     94340\n      attack       0.95      0.83      0.89      5875\n\n    accuracy                           0.99    100215\n   macro avg       0.97      0.92      0.94    100215\nweighted avg       0.99      0.99      0.99    100215\n"
+    "report": "              precision    recall  f1-score   support\n\n      normal       0.99      0.99      0.99     92951\n      attack       0.92      0.91      0.92      7192\n\n    accuracy                           0.99    100143\n   macro avg       0.96      0.95      0.96    100143\nweighted avg       0.99      0.99      0.99    100143\n"
   }
 }

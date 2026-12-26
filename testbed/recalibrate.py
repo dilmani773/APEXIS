@@ -4,7 +4,7 @@ isolation_forest.py / autoencoder.py (which now store proper calibration
 bounds from the training distribution instead of recomputing them from
 whatever batch is scored).
 
-This reuses your already-validated ensemble weights (w_if=0.10) and the
+This reuses your already-validated ensemble weights (w_if=0.40) and the
 same chronological train/test split as before -- no need to redo the
 blocked temporal CV weight search, since that logic is unaffected by
 this fix.
@@ -25,8 +25,8 @@ from brain.models.ensemble import ApexisEnsemble
 FEATURES_PATH = "data/processed/feature_matrix.parquet"
 OUT_DIR = "brain/saved_models"
 TEST_FRAC = 0.20
-W_IF = 0.10   # already validated via 4-fold blocked temporal CV
-W_AE = 0.90
+W_IF = 0.40   # selected by 4-fold blocked temporal CV in brain/train.py (Dec 2026 data)
+W_AE = 0.60
 SEED = 42
 EPOCHS = 30
 
