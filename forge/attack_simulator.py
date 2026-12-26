@@ -110,7 +110,8 @@ def _base_record(
         "payload_size_b":  payload,
         "user_agent":      ua,
         "auth_method":     "bearer",
-        "country_code":    "XX",          # attacker geo resolved separately
+        "country_code":    "XX",          # placeholder: replaced per campaign in
+                                          # log_generator.generate_dataset()
         "is_attack":       1,
         "attack_type":     attack_type,
     }

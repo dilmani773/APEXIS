@@ -114,6 +114,14 @@ def _rand_ip_for_country(country: str, rng: np.random.Generator) -> str:
 
 # ── Normal traffic generation ─────────────────────────────────────────────────
 
+NOVEL_IP_PROB = 0.05   # chance a session uses a brand-new IP instead of the
+                        # user's usual pool (travel, new wifi, new device)
+TRAVEL_GIVEN_NOVEL_PROB = 0.20  # of those new-IP sessions, share that are
+                                # abroad (another country): ~1% of sessions
+NORMAL_UNKNOWN_GEO_PROB = 0.005 # normal sessions with no geo (VPN, relay)
+ATTACK_UNKNOWN_GEO_PROB = 0.10  # attack campaigns with no geo (Tor, proxies)
+
+
 def _generate_session(
     user_id: str,
     user_type: str,
@@ -121,11 +129,34 @@ def _generate_session(
     country: str,
     rng: np.random.Generator,
     session_length: int,
+    ip_pool: List[str] = None,
 ) -> List[Dict[str, Any]]:
     """Generate one coherent user session."""
     records      = []
     session_id   = str(uuid.uuid4())
-    ip           = _rand_ip_for_country(country, rng)
+    # Most sessions reuse one of the user's own usual IPs (home, phone,
+    # office). A small fraction use a genuinely new IP, modelling normal
+    # life (travel, a new wifi network, a new device) rather than
+    # assigning every session a completely independent random IP -- that
+    # would make a stolen token used from a foreign IP statistically
+    # indistinguishable from a normal user's own next session.
+    if ip_pool and rng.random() > NOVEL_IP_PROB:
+        ip = str(rng.choice(ip_pool))
+    else:
+        # Some of these new-IP sessions are real travel abroad, so a
+        # normal user is occasionally seen from another country too.
+        # Without this, "request from a country that is not the user's
+        # usual one" would only ever happen in attacks.
+        if rng.random() < TRAVEL_GIVEN_NOVEL_PROB:
+            others  = [c for c in COUNTRY_CODES if c != country]
+            o_probs = np.array([p for c, p in COUNTRIES if c != country])
+            country = str(rng.choice(others, p=o_probs / o_probs.sum()))
+        ip = _rand_ip_for_country(country, rng)
+    # A small share of normal sessions cannot be geo-located (VPNs,
+    # private relays). Before this fix only attacks had country "XX",
+    # which made is_unknown_geo a perfect attack label.
+    if rng.random() < NORMAL_UNKNOWN_GEO_PROB:
+        country = "XX"
     ua           = _fake_ua(rng, bot=(user_type == "bot"))
     auth         = str(rng.choice(AUTH_METHODS))
     t            = start_time
@@ -215,6 +246,16 @@ def _generate_normal_traffic(
         str(rng.choice(COUNTRY_CODES, p=COUNTRY_PROBS))
         for _ in range(n_users)
     ]
+    # Each user gets a small persistent pool of IPs they normally use
+    # (e.g. home + phone, or home + office) -- generated once per user,
+    # not once per session. This is what gives a user a "usual IP" at
+    # all; without it, token abuse (a stolen token used from one foreign
+    # IP) looks the same as any normal user's next session.
+    user_ip_pools = [
+        [_rand_ip_for_country(user_countries[i], rng)
+         for _ in range(int(rng.integers(1, 3)))]   # 1 or 2 usual IPs
+        for i in range(n_users)
+    ]
 
     while generated < n_target:
         # Pick a random moment in the date range
@@ -240,14 +281,20 @@ def _generate_normal_traffic(
         else:
             session_len = int(rng.integers(1, 25))
 
-        session_records = _generate_session(uid, utype, dt, country, rng, session_len)
+        session_records = _generate_session(
+            uid, utype, dt, country, rng, session_len,
+            ip_pool=user_ip_pools[u_idx],
+        )
         records.extend(session_records)
         generated += len(session_records)
 
         if generated % 50000 == 0:
             print(f"    {generated:,} / {n_target:,} normal records generated")
 
-    return records[:n_target]
+    # Also return each user's home country, so token-abuse campaigns can
+    # be placed in a country that is NOT the victim's usual one.
+    home_country = dict(zip(user_ids, user_countries))
+    return records[:n_target], home_country
 
 
 # ── Main generation entrypoint ────────────────────────────────────────────────
@@ -277,7 +324,7 @@ def generate_dataset(config_path: str = "forge/config.yaml") -> pd.DataFrame:
     print(f"{'═'*55}\n")
 
     # ── 1. Normal traffic
-    normal_records = _generate_normal_traffic(
+    normal_records, home_country = _generate_normal_traffic(
         n_target=n_normal,
         start_dt=start_dt,
         end_dt=end_dt,
@@ -311,11 +358,48 @@ def generate_dataset(config_path: str = "forge/config.yaml") -> pd.DataFrame:
 
             batch = generator(**kwargs)
 
-            # Attach missing fields that normal records have
+            # ── Campaign-level fields ────────────────────────────────────
+            # Earlier version: every attack row got country "XX", its own
+            # session_id, requests_in_session = 1 and auth "bearer", while
+            # no normal row ever did. Those fields then worked as hidden
+            # attack labels. Now they are set the way a real campaign
+            # would look.
+
+            # Geo: a real country for most campaigns; "XX" (Tor, proxies)
+            # only for a minority.
+            if rng.random() < ATTACK_UNKNOWN_GEO_PROB:
+                c_country = "XX"
+            elif attack_type == "token_abuse":
+                # stolen token used from abroad: a country that is not the
+                # victim's usual one
+                victim_home = home_country.get(kwargs["legitimate_user_id"])
+                others  = [c for c in COUNTRY_CODES if c != victim_home]
+                o_probs = np.array([p for c, p in COUNTRIES if c != victim_home])
+                c_country = str(rng.choice(others, p=o_probs / o_probs.sum()))
+            else:
+                c_country = str(rng.choice(COUNTRY_CODES, p=COUNTRY_PROBS))
+
+            # Auth: stolen-token attacks really use bearer tokens; others
+            # use the same mix of auth methods normal clients use.
+            if attack_type in ("token_abuse", "data_exfiltration"):
+                c_auth = "bearer"
+            else:
+                c_auth = str(rng.choice(AUTH_METHODS))
+
+            # Sessions: requests from the same IP in one campaign form one
+            # session, counted up like normal sessions.
+            sess_ids: Dict[str, str] = {}
+            sess_counts: Dict[str, int] = {}
             for r in batch:
-                r.setdefault("session_id", str(uuid.uuid4()))
-                r.setdefault("requests_in_session", 1)
-                r.setdefault("country_code", "XX")
+                ip = r["ip_address"]
+                if ip not in sess_ids:
+                    sess_ids[ip] = str(uuid.uuid4())
+                    sess_counts[ip] = 0
+                sess_counts[ip] += 1
+                r["session_id"] = sess_ids[ip]
+                r["requests_in_session"] = sess_counts[ip]
+                r["country_code"] = c_country
+                r["auth_method"] = c_auth
 
             attack_records.extend(batch)
             n_generated += len(batch)
@@ -326,7 +410,9 @@ def generate_dataset(config_path: str = "forge/config.yaml") -> pd.DataFrame:
     print(f"\n  [forge] Merging and sorting {total:,} records by timestamp...")
     all_records = normal_records + attack_records
     df = pd.DataFrame(all_records)
-    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    # format="ISO8601": isoformat() drops ".ffffff" when microseconds are 0,
+    # so the strings are not all the same shape.
+    df["timestamp"] = pd.to_datetime(df["timestamp"], format="ISO8601")
     df = df.sort_values("timestamp").reset_index(drop=True)
 
     # Ensure column order

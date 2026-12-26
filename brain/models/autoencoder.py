@@ -45,6 +45,69 @@ from sklearn.metrics import (
 )
 
 
+class _HybridScaler:
+    """
+    RobustScaler for continuous features, rarity-aware z-score for binary
+    (0/1) flags.
+
+    Why: RobustScaler divides by the IQR. For a rare 0/1 flag (for example
+    is_foreign_country_for_user, 1 in about 0.2% of normal rows) the IQR is
+    0, so sklearn falls back to a scale of 1 and the flag stays at 1 after
+    scaling, while count features reach 20-50. The flag then adds almost
+    nothing to the reconstruction error, and the Autoencoder effectively
+    cannot "hear" it. Scaling a flag by sqrt(p(1-p)), where p is its rate in
+    normal training data, makes a rare flag loud and a common flag quiet,
+    which is what we want for anomaly detection.
+
+    std_floor caps how loud a very rare flag can get (z <= 1/std_floor), so
+    one flag that never appears in training cannot explode the error.
+    """
+
+    # Only these flags get rarity scaling. They carry the identity-context
+    # signal (who is using this account, from where). Rarity-scaling every
+    # 0/1 flag was tested too: it helped on synthetic data but hurt on the
+    # real testbed, so the change is kept narrow.
+    IDENTITY_FLAGS = (
+        "is_foreign_country_for_user", "is_home_ip_deviation",
+        "is_new_ip_for_user", "is_unknown_geo",
+    )
+
+    def __init__(self, std_floor: float = 0.05, only=IDENTITY_FLAGS):
+        self.std_floor = std_floor
+        self.only = only            # None = every 0/1 column
+        self.robust = RobustScaler()
+        self.bin_idx = None
+        self.cont_idx = None
+        self.bin_mean = None
+        self.bin_std = None
+
+    def fit(self, X: np.ndarray, names=None):
+        is_bin = np.all((X == 0) | (X == 1), axis=0)
+        if self.only is not None:
+            if names is None:
+                raise ValueError("_HybridScaler needs column names when `only` is set")
+            is_bin &= np.array([n in self.only for n in names])
+        self.bin_idx = np.where(is_bin)[0]
+        self.cont_idx = np.where(~is_bin)[0]
+        if len(self.cont_idx):
+            self.robust.fit(X[:, self.cont_idx])
+        p = X[:, self.bin_idx].mean(axis=0) if len(self.bin_idx) else np.array([])
+        self.bin_mean = p.astype(np.float32)
+        self.bin_std = np.maximum(np.sqrt(p * (1 - p)), self.std_floor).astype(np.float32)
+        return self
+
+    def transform(self, X: np.ndarray) -> np.ndarray:
+        out = np.empty_like(X, dtype=np.float32)
+        if len(self.cont_idx):
+            out[:, self.cont_idx] = self.robust.transform(X[:, self.cont_idx])
+        if len(self.bin_idx):
+            out[:, self.bin_idx] = (X[:, self.bin_idx] - self.bin_mean) / self.bin_std
+        return out
+
+    def fit_transform(self, X: np.ndarray, names=None) -> np.ndarray:
+        return self.fit(X, names).transform(X)
+
+
 def _feat_cols(df: pd.DataFrame) -> list:
     exclude = {"is_attack", "attack_type", "request_id", "ts"}
     return [c for c in df.columns
@@ -76,7 +139,7 @@ class ApexisAutoencoder:
         self.batch_size   = batch_size
         self.lr           = lr
         self.device       = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.scaler       = RobustScaler()
+        self.scaler       = _HybridScaler()
         self.net          = None
         self.feature_cols = None
         self.train_losses = []
@@ -99,7 +162,11 @@ class ApexisAutoencoder:
         print(f"  [AE] Architecture: {len(self.feature_cols)}→64→32→16→32→64→{len(self.feature_cols)}")
         print(f"  [AE] Device: {self.device}  Epochs: {self.epochs}")
 
-        X     = self.scaler.fit_transform(train[self.feature_cols].values.astype(np.float32))
+        Xraw  = train[self.feature_cols].values.astype(np.float32)
+        if isinstance(self.scaler, _HybridScaler):
+            X = self.scaler.fit_transform(Xraw, self.feature_cols)
+        else:
+            X = self.scaler.fit_transform(Xraw)
         ds    = TensorDataset(torch.tensor(X))
         dl    = DataLoader(ds, batch_size=self.batch_size, shuffle=True, num_workers=0)
         self.net = _Net(X.shape[1]).to(self.device)

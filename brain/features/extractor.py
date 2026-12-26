@@ -14,6 +14,7 @@ D) Temporal        — hour, day-of-week, circular encoding, night/business flag
 import numpy as np
 import pandas as pd
 from pathlib import Path
+from collections import Counter
 
 # ── Domain knowledge: how sensitive is each endpoint? ────────────────────────
 ENDPOINT_SENSITIVITY = {
@@ -147,6 +148,100 @@ def _rolling_stats(
     return pd.concat(frames, axis=1).fillna(0)
 
 
+def _new_ip_for_user(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Flags the first request where a user_id is seen from an IP it has
+    never used before, excluding that user's very first-ever request (a
+    brand-new user has no history yet, so a "new" IP there is not
+    suspicious on its own).
+
+    This targets token abuse directly (see
+    forge/attack_simulator.py:generate_token_abuse): a stolen token is
+    reused from ONE new IP for an extended burst of requests, not many
+    rotating IPs. The existing us_*_unique_ips feature was designed to
+    catch an account hopping across many IPs in a short window, so it
+    does not fire here -- it only ever sees one new IP during the whole
+    burst. A direct "have I seen this (user, IP) pair before" check
+    catches a single unfamiliar IP on its very first use, which a
+    distinct-IP count cannot.
+
+    Uses only rows at or before the current one in time order (sorted by
+    ts within each user), so it never leaks future information.
+    """
+    tmp = df[["ts", "user_id", "ip_address"]].copy()
+    tmp = tmp.sort_values(["user_id", "ts"], kind="mergesort")
+    first_pair_occurrence  = tmp.groupby(["user_id", "ip_address"]).cumcount() == 0
+    user_has_prior_history = tmp.groupby("user_id").cumcount() > 0
+    is_new = (first_pair_occurrence & user_has_prior_history).astype(int)
+    out = pd.Series(is_new.values, index=tmp.index).reindex(df.index)
+    return pd.DataFrame({"is_new_ip_for_user": out})
+
+
+def _usual_value_deviation(df: pd.DataFrame, col: str, out_name: str,
+                           min_history: int = 3) -> pd.DataFrame:
+    """
+    Flags a request whose `col` value (IP or country) is not the user's
+    usual one: the value seen in the most of that user's PAST SESSIONS.
+
+    Counting sessions, not requests, matters: an attack burst of 100
+    requests is one session, so it adds only one vote for the attacker's
+    IP or country. If we counted requests, a long burst against a user with
+    little history would make the attacker's value the "usual" one halfway
+    through the burst, and the rest of the burst would stop being flagged.
+
+    Uses past rows only (sorted by ts within each user), so no future
+    information leaks in. Needs `min_history` past sessions before it
+    starts flagging; a brand-new user has no usual value yet.
+    """
+    tmp = df[["ts", "user_id", "session_id", col]].copy()
+    tmp = tmp.sort_values(["user_id", "ts"], kind="mergesort")
+
+    users = tmp["user_id"].values
+    sess  = tmp["session_id"].values
+    vals  = tmp[col].values
+    out   = np.zeros(len(tmp), dtype=int)
+
+    counters: dict = {}      # user -> Counter(value -> number of sessions)
+    seen_sessions: dict = {} # user -> set of session_ids already counted
+
+    for i in range(len(tmp)):
+        u, s_, v = users[i], sess[i], vals[i]
+        c = counters.get(u)
+        seen = seen_sessions.get(u)
+        if c is not None and len(seen) >= min_history:
+            usual, _ = c.most_common(1)[0]
+            out[i] = int(v != usual)
+        if c is None:
+            c = Counter()
+            counters[u] = c
+            seen = set()
+            seen_sessions[u] = seen
+        if s_ not in seen:          # one vote per session
+            seen.add(s_)
+            c[v] += 1
+
+    result = pd.Series(out, index=tmp.index).reindex(df.index)
+    return pd.DataFrame({out_name: result})
+
+
+def _foreign_country_for_user(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    "Impossible travel" signal for a stolen token: the request comes from
+    a country that is not the user's usual one. Fires from the very first
+    request of an attack burst, before request counts build up.
+    """
+    return _usual_value_deviation(df, "country_code", "is_foreign_country_for_user")
+
+
+def _home_ip_deviation(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    The request's IP is not the user's usual IP. Stronger than
+    is_new_ip_for_user, which only flags the first request of a burst
+    (from the second request on, the attacker's IP is no longer "new").
+    """
+    return _usual_value_deviation(df, "ip_address", "is_home_ip_deviation")
+
+
 def _unique_ips_per_user(df: pd.DataFrame, windows: list) -> pd.DataFrame:
     """
     Count distinct IPs per user in each rolling window.
@@ -219,10 +314,19 @@ def build_feature_matrix(
     print("  [extractor] C2. Unique IPs per user...")
     uip_f  = _unique_ips_per_user(df, [300, 3600])
 
+    print("  [extractor] C3. New IP for user (token-abuse signal)...")
+    newip_f = _new_ip_for_user(df)
+
+    print("  [extractor] C4. Home IP deviation (token-abuse signal)...")
+    homeip_f = _home_ip_deviation(df)
+
+    print("  [extractor] C5. Foreign country for user (impossible travel)...")
+    ctry_f = _foreign_country_for_user(df)
+
     print("  [extractor] D. Temporal features...")
     temp_f = _temporal_features(df)
 
-    features = pd.concat([req_f, ip_f, user_f, uip_f, temp_f], axis=1)
+    features = pd.concat([req_f, ip_f, user_f, uip_f, newip_f, homeip_f, ctry_f, temp_f], axis=1)
 
     if include_labels:
         features["ts"] = df["ts"].values
