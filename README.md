@@ -48,7 +48,7 @@ API Logs → Feature Engineering (62 features)
     React Dashboard (:3000)
      ├── Real-time threat feed with score bars
      ├── Incident detail panel with 3 arc gauges
-     ├── AI forensic reports (RAG + Llama 3.3 70B via Groq)
+     ├── AI forensic reports (RAG + gpt-oss-120b via Groq)
      └── Charts: by level, top IPs, top endpoints
 ```
 
@@ -142,7 +142,7 @@ apexis/
 │       └── incidents.py
 ├── oracle/             # Phase 5 — RAG + LLM
 │   ├── retriever.py          # TF-IDF OWASP knowledge retriever
-│   ├── reporter.py           # Groq Llama 3.3 70B report generator
+│   ├── reporter.py           # Groq gpt-oss-120b report generator
 │   ├── prompt_templates.py
 │   └── knowledge_base/
 │       └── owasp_api_top10.md
@@ -242,7 +242,7 @@ The Oracle module uses **RAG (Retrieval Augmented Generation)**:
 1. Builds a TF-IDF index over 17 OWASP API Security Top 10 knowledge chunks
 2. Retrieves the 3 most relevant chunks for each alert
 3. Constructs a structured prompt (alert data + retrieved context)
-4. Calls **Groq API** (Llama 3.3 70B) for natural language report generation
+4. Calls **Groq API** (gpt-oss-120b) for natural language report generation
 
 Sample report:
 > *"This CRITICAL alert exhibits strong credential stuffing indicators: a POST request to /auth/login from 45.33.32.156 returned HTTP 401 using python-requests/2.31.0, consistent with automated login tooling. The Isolation Forest score of 88/100 flags this as a sparse-region anomaly — the IP's pattern deviates significantly from normal authentication traffic. This aligns with OWASP API2 (Broken Authentication). Recommended action: immediately rate-limit POST /auth/login to 5 attempts per IP per minute and block the /24 subnet of 45.33.32.156."*
@@ -259,7 +259,7 @@ Sample report:
 | Backend | FastAPI, SQLAlchemy, SQLite, Uvicorn |
 | Frontend | React 18, Recharts, Axios |
 | RAG | TF-IDF (Scikit-learn), OWASP knowledge base |
-| LLM | Groq API — Llama 3.3 70B |
+| LLM | Groq API — openai/gpt-oss-120b |
 | Real-time | WebSocket (FastAPI + React) |
 
 ---

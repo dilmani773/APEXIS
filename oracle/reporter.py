@@ -1,13 +1,13 @@
 """
 apexis.oracle.reporter
 ~~~~~~~~~~~~~~~~~~~~~~~~
-Generates AI forensic incident reports using RAG + Groq (Llama 3.1 70B).
+Generates AI forensic incident reports using RAG + Groq (openai/gpt-oss-120b).
 
 Pipeline:
   1. Build query from alert signals
   2. Retrieve top-3 OWASP knowledge chunks via TF-IDF
   3. Build structured prompt (alert data + context)
-  4. Call Groq API (free tier — Llama 3.1 70B)
+  4. Call Groq API (free tier — openai/gpt-oss-120b)
   5. Return report string → stored in DB → shown in dashboard
 
 Setup:
@@ -78,7 +78,7 @@ def generate_report(alert: dict) -> str:
         # Step 2 — Build prompt
         prompt = build_report_prompt(alert, chunks)
 
-        # Step 3 — Call Groq (Llama 3.1 70B — free tier)
+        # Step 3 — Call Groq (openai/gpt-oss-120b — free tier)
         client   = Groq(api_key=api_key)
         response = client.chat.completions.create(
             model    = "openai/gpt-oss-120b",

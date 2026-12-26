@@ -44,7 +44,7 @@
 │  │  ThreatFeed             │    │  17 chunks                │ │  │
 │  │  IncidentPanel          │    │         │                 │ │  │
 │  │  Charts                 │    │  Groq API                 │ │  │
-│  │  IngestDemo             │    │  Llama 3.3 70B            │ │  │
+│  │  IngestDemo             │    │  gpt-oss-120b             │ │  │
 │  │  WebSocket live stream  │    │  Forensic Reports         │ │  │
 │  └─────────────────────────┘    └───────────────────────────┘ │  │
 │                                                                     │
