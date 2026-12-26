@@ -317,7 +317,7 @@ def _unique_ips_per_user(df: pd.DataFrame, windows: list) -> pd.DataFrame:
 # ── D) Temporal features ──────────────────────────────────────────────────────
 
 def _temporal_features(df: pd.DataFrame) -> pd.DataFrame:
-    ts = df["ts"] if "ts" in df.columns else pd.to_datetime(df["timestamp"])
+    ts = df["ts"] if "ts" in df.columns else pd.to_datetime(df["timestamp"], format="ISO8601")
     f  = pd.DataFrame(index=df.index)
 
     f["hour"]        = ts.dt.hour
@@ -345,7 +345,8 @@ def build_feature_matrix(
     print(f"  Input: {df.shape[0]:,} records, {df.shape[1]} raw columns")
 
     df = df.copy()
-    df["ts"] = pd.to_datetime(df["timestamp"])
+    # format="ISO8601": isoformat() drops ".ffffff" when microseconds are 0
+    df["ts"] = pd.to_datetime(df["timestamp"], format="ISO8601")
     df = df.sort_values("ts").reset_index(drop=True)
 
     print("  [extractor] A. Request-level features...")
