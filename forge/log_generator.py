@@ -27,6 +27,7 @@ session_id        UUID  (groups requests in one session)
 requests_in_session  int  (how many requests so far in this session)
 is_attack         0|1
 attack_type       str | ""
+campaign_id       str | ""  (one id per attack campaign; "" for normal)
 """
 
 import uuid
@@ -388,6 +389,11 @@ def generate_dataset(config_path: str = "forge/config.yaml") -> pd.DataFrame:
 
             # Sessions: requests from the same IP in one campaign form one
             # session, counted up like normal sessions.
+            # One id per campaign, for campaign-level evaluation (how many
+            # campaigns were caught, and how fast). uuid does not use the
+            # numpy generator, so adding it does not change the data.
+            c_campaign = str(uuid.uuid4())
+
             sess_ids: Dict[str, str] = {}
             sess_counts: Dict[str, int] = {}
             for r in batch:
@@ -400,6 +406,7 @@ def generate_dataset(config_path: str = "forge/config.yaml") -> pd.DataFrame:
                 r["requests_in_session"] = sess_counts[ip]
                 r["country_code"] = c_country
                 r["auth_method"] = c_auth
+                r["campaign_id"] = c_campaign
 
             attack_records.extend(batch)
             n_generated += len(batch)
@@ -421,7 +428,9 @@ def generate_dataset(config_path: str = "forge/config.yaml") -> pd.DataFrame:
         "method", "endpoint", "status_code", "latency_ms",
         "payload_size_b", "user_agent", "auth_method", "country_code",
         "session_id", "requests_in_session", "is_attack", "attack_type",
+        "campaign_id",
     ]
+    df["campaign_id"] = df["campaign_id"].fillna("")   # "" for normal traffic
     df = df[cols]
 
     print(f"  [forge] Dataset shape: {df.shape}")

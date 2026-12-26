@@ -242,6 +242,52 @@ def _home_ip_deviation(df: pd.DataFrame) -> pd.DataFrame:
     return _usual_value_deviation(df, "ip_address", "is_home_ip_deviation")
 
 
+def _timing_features(df: pd.DataFrame, window_s: int = 300, min_points: int = 5) -> pd.DataFrame:
+    """
+    Per-IP "how machine-like is this traffic" features, over the past
+    `window_s` seconds:
+
+      ip_300s_gap_cv      coefficient of variation (std / mean) of the gaps
+                          between requests from this IP. Scripts send at a
+                          very regular pace (low CV); people and most
+                          integrations do not.
+      ip_300s_latency_cv  CV of response latency. Scale-free, so it does not
+                          depend on whether the server answers in 5 ms or
+                          120 ms (unlike mean latency).
+      ip_300s_2xx_rate    share of successful responses.
+
+    Added for bot scraping: before this, an attack was only flagged once
+    its request count passed what normal bots reach (~300 requests in),
+    because no feature described regularity, only volume.
+
+    A gap longer than the window is treated as a new visit, not part of
+    the current burst. With fewer than `min_points` data points the CVs are
+    set to 1.0, meaning "no evidence of machine-like regularity".
+    """
+    w = f"{window_s}s"
+    tmp = df[["ts", "ip_address", "latency_ms", "status_code"]].copy()
+    tmp = tmp.sort_values("ts", kind="mergesort")
+    gap = tmp.groupby("ip_address")["ts"].diff().dt.total_seconds()
+    tmp["gap"] = gap.where(gap <= window_s)
+    tmp["ok"] = tmp["status_code"].between(200, 299).astype(float)
+    tmp = tmp.set_index("ts")
+    grp = tmp.groupby("ip_address")
+
+    def _cv(col):
+        mean = grp[col].transform(lambda x: x.rolling(w, min_periods=min_points).mean())
+        std  = grp[col].transform(lambda x: x.rolling(w, min_periods=min_points).std())
+        cv = std / mean.where(mean > 0)
+        return cv.fillna(1.0).clip(upper=10.0)
+
+    out = pd.DataFrame({
+        f"ip_{window_s}s_gap_cv":     _cv("gap").values,
+        f"ip_{window_s}s_latency_cv": _cv("latency_ms").values,
+        f"ip_{window_s}s_2xx_rate":   grp["ok"].transform(lambda x: x.rolling(w).mean()).values,
+    }, index=tmp.index)
+    out.index = df.sort_values("ts", kind="mergesort").index
+    return out.reindex(df.index)
+
+
 def _unique_ips_per_user(df: pd.DataFrame, windows: list) -> pd.DataFrame:
     """
     Count distinct IPs per user in each rolling window.
@@ -323,10 +369,13 @@ def build_feature_matrix(
     print("  [extractor] C5. Foreign country for user (impossible travel)...")
     ctry_f = _foreign_country_for_user(df)
 
+    print("  [extractor] C6. Timing regularity per IP (bot signal)...")
+    tim_f = _timing_features(df)
+
     print("  [extractor] D. Temporal features...")
     temp_f = _temporal_features(df)
 
-    features = pd.concat([req_f, ip_f, user_f, uip_f, newip_f, homeip_f, ctry_f, temp_f], axis=1)
+    features = pd.concat([req_f, ip_f, user_f, uip_f, newip_f, homeip_f, ctry_f, tim_f, temp_f], axis=1)
 
     if include_labels:
         features["ts"] = df["ts"].values

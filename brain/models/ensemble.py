@@ -14,9 +14,9 @@ Final score = w_if × IF_score + w_ae × AE_score
 The weights come from 4-fold expanding-window blocked temporal
 cross-validation on the train+val pool only (brain/train.py). After the
 Dec 2026 generator fixes (label leaks removed, per-user IP pools) and the
-identity-flag scaling in the Autoencoder, the search selected
-w_if=0.40, w_ae=0.60 (mean CV F1 = 0.913). The earlier 0.10/0.90 weights
-were selected on the old, leaky data and no longer apply. The constructor
+identity-flag scaling in the Autoencoder and the per-IP timing features,
+the search selected w_if=0.30, w_ae=0.70 (mean CV F1 = 0.915). The earlier
+0.10/0.90 weights were selected on the old, leaky data and no longer apply. The constructor
 defaults below match the current weights; re-run brain/train.py if the
 data or features change.
 """
@@ -36,7 +36,7 @@ from brain.models.autoencoder import ApexisAutoencoder
 
 class ApexisEnsemble:
 
-    def __init__(self, w_if=0.40, w_ae=0.60):
+    def __init__(self, w_if=0.30, w_ae=0.70):
         assert abs(w_if + w_ae - 1.0) < 1e-6
         self.w_if      = w_if
         self.w_ae      = w_ae
