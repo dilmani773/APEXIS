@@ -10,8 +10,13 @@ AE  → great for behavioral pattern anomalies (sequential attack campaigns)
 
 Together they cover all 6 attack types better than either alone.
 
-Final score = 0.45 × IF_score + 0.55 × AE_score
-AE weighted slightly higher — it captures temporal campaign patterns.
+Final score = w_if × IF_score + w_ae × AE_score
+The validated weights (from 4-fold blocked temporal cross-validation, see
+testbed/recalibrate.py) are w_if=0.10, w_ae=0.90: the Autoencoder is
+weighted much more heavily because it captures temporal campaign
+patterns, which the held-out evaluation showed matter more for this
+dataset. The constructor defaults below match these validated weights;
+pass different values only if you have re-run the weight search.
 """
 
 import json
@@ -29,7 +34,7 @@ from brain.models.autoencoder import ApexisAutoencoder
 
 class ApexisEnsemble:
 
-    def __init__(self, w_if=0.20, w_ae=0.80):
+    def __init__(self, w_if=0.10, w_ae=0.90):
         assert abs(w_if + w_ae - 1.0) < 1e-6
         self.w_if      = w_if
         self.w_ae      = w_ae
@@ -69,10 +74,9 @@ class ApexisEnsemble:
         }
         results = {}
 
-        print(f"\n{'═'*58}")
-        print(f"  {'Model':<20} {'ROC-AUC':>9} {'AvgPrec':>9} {'F1':>9}")
-        print(f"{'─'*58}")
-
+        # First pass: compute metrics for every model before printing anything,
+        # so the "best" label below can be based on the actual numbers instead
+        # of being hardcoded to a fixed model name.
         for name, sc in scores.items():
             prec, rec, thr = precision_recall_curve(y, sc)
             f1   = 2 * prec * rec / (prec + rec + 1e-8)
@@ -96,9 +100,20 @@ class ApexisEnsemble:
                 attack_type_scores=atk_scores,
                 report=classification_report(y, ypred, target_names=["normal","attack"]),
             )
-            marker = " ◀ BEST" if name == "Ensemble" else ""
-            print(f"  {name:<20} {roc:>9.4f} {ap:>9.4f} {f1[bi]:>9.4f}{marker}")
 
+        # "Best" is whichever model actually has the highest F1 here, not a
+        # fixed name. On some evaluation sets this will not be the ensemble
+        # (e.g. a standalone detector can win on ROC-AUC specifically) --
+        # that should be visible in the printout, not hidden by a label.
+        best_name = max(results, key=lambda n: results[n]["best_f1"])
+
+        print(f"\n{'═'*58}")
+        print(f"  {'Model':<20} {'ROC-AUC':>9} {'AvgPrec':>9} {'F1':>9}")
+        print(f"{'─'*58}")
+        for name, sc in scores.items():
+            r = results[name]
+            marker = " ◀ BEST (F1)" if name == best_name else ""
+            print(f"  {name:<20} {r['roc_auc']:>9.4f} {r['avg_precision']:>9.4f} {r['best_f1']:>9.4f}{marker}")
         print(f"{'═'*58}")
 
         # Per-attack-type detection (ensemble)
