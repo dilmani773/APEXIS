@@ -1,0 +1,26 @@
+{
+  "OneClassSVM": {
+    "roc_auc": 0.9889,
+    "avg_precision": 0.9007,
+    "best_f1": 0.8263,
+    "best_threshold": 0.9577
+  },
+  "LocalOutlierFactor": {
+    "roc_auc": 0.9742,
+    "avg_precision": 0.8834,
+    "best_f1": 0.8289,
+    "best_threshold": 0.0007
+  },
+  "IsolationForest": {
+    "roc_auc": 0.9789,
+    "avg_precision": 0.9024,
+    "best_f1": 0.8442,
+    "best_threshold": 0.411
+  },
+  "Autoencoder": {
+    "roc_auc": 0.9974,
+    "avg_precision": 0.9656,
+    "best_f1": 0.9163,
+    "best_threshold": 0.9857
+  }
+}

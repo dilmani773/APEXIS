@@ -30,7 +30,7 @@ async def generate_incident_report(
 ):
     """
     Generate an AI forensic report for a specific alert.
-    Calls the Oracle (RAG + Claude) and persists the result.
+    Calls the Oracle (RAG + gpt-oss-120b via Groq) and persists the result.
     """
     # Fetch alert from DB
     row = await db.get(AlertModel, alert_id)
@@ -52,7 +52,21 @@ async def generate_incident_report(
         "ae_score":     row.ae_score,
         "country_code": row.country_code,
         "user_agent":   row.user_agent,
+        "latency_ms": getattr(row, "latency_ms", None),
+        "payload_size_b": getattr(row, "payload_size_b", None),
+        "requests_in_session": getattr(row, "requests_in_session", None),
+        "is_new_ip_for_user": getattr(row, "is_new_ip_for_user", None),
+        "is_home_ip_deviation": getattr(row, "is_home_ip_deviation", None),
+        "is_foreign_country_for_user": getattr(row, "is_foreign_country_for_user", None),
+        "ip_300s_req_count": getattr(row, "ip_300s_req_count", None),
+        "ip_300s_401_rate": getattr(row, "ip_300s_401_rate", None),
+        "ip_300s_404_rate": getattr(row, "ip_300s_404_rate", None),
+        "ip_300s_429_rate": getattr(row, "ip_300s_429_rate", None),
     }
+    # Anonymous ids can carry test-harness session names; hash them as in rag_eval.
+    import hashlib
+    if str(alert_dict["user_id"] or "").startswith("anon_"):
+        alert_dict["user_id"] = "anon_" + hashlib.sha256(alert_dict["user_id"].encode()).hexdigest()[:8]
 
     # Generate report via Oracle
     import sys

@@ -1,0 +1,629 @@
+{
+  "thresholds": {
+    "IsolationForest": 0.411,
+    "Autoencoder": 0.9857,
+    "Ensemble": 0.7906
+  },
+  "weights": {
+    "w_if": 0.3,
+    "w_ae": 0.7
+  },
+  "model_hashes": {
+    "autoencoder.pkl": "34c4566d739d",
+    "isolation_forest.pkl": "89c76cdc7b26"
+  },
+  "runs": [
+    "testbed\\testbed_logs_run1_labeled.csv",
+    "testbed\\testbed_logs_run2_labeled.csv",
+    "testbed\\testbed_logs_run3_labeled.csv"
+  ],
+  "per_run": [
+    {
+      "run": 1,
+      "model": "IsolationForest",
+      "roc_auc": 0.9261270951429388,
+      "avg_prec": 0.8437625333939596,
+      "precision": 0.9893355209187858,
+      "recall": 0.638095238095238,
+      "f1": 0.7758121582502411,
+      "fpr": 0.0009277761918355695,
+      "f1_oracle": 0.8160987024640606
+    },
+    {
+      "run": 1,
+      "model": "Autoencoder",
+      "roc_auc": 0.8739128177359694,
+      "avg_prec": 0.7466358919945225,
+      "precision": 0.8012903225806451,
+      "recall": 0.6571428571428571,
+      "f1": 0.722093023255814,
+      "fpr": 0.0219811590065658,
+      "f1_oracle": 0.7248707589653988
+    },
+    {
+      "run": 1,
+      "model": "Ensemble",
+      "roc_auc": 0.8871760713039616,
+      "avg_prec": 0.8087907198427816,
+      "precision": 0.9391182645206438,
+      "recall": 0.71005291005291,
+      "f1": 0.8086773124435072,
+      "fpr": 0.006208963745361119,
+      "f1_oracle": 0.8147268359299275
+    },
+    {
+      "run": 2,
+      "model": "IsolationForest",
+      "roc_auc": 0.9172687098999167,
+      "avg_prec": 0.8348988658951744,
+      "precision": 0.9884643114635905,
+      "recall": 0.5191215448693677,
+      "f1": 0.6807348560079445,
+      "fpr": 0.0011462960309499928,
+      "f1_oracle": 0.7788520830852312
+    },
+    {
+      "run": 2,
+      "model": "Autoencoder",
+      "roc_auc": 0.8540786800277502,
+      "avg_prec": 0.7234522949230839,
+      "precision": 0.8054740957966764,
+      "recall": 0.6240060583112458,
+      "f1": 0.7032216769788777,
+      "fpr": 0.028514113769881073,
+      "f1_oracle": 0.707260928305024
+    },
+    {
+      "run": 2,
+      "model": "Ensemble",
+      "roc_auc": 0.8702245374084063,
+      "avg_prec": 0.7933904562149717,
+      "precision": 0.9225274725274726,
+      "recall": 0.6357440363498674,
+      "f1": 0.7527460210715087,
+      "fpr": 0.010101733772746813,
+      "f1_oracle": 0.7780612195652863
+    },
+    {
+      "run": 3,
+      "model": "IsolationForest",
+      "roc_auc": 0.9254967741926995,
+      "avg_prec": 0.8531415053457875,
+      "precision": 0.9916955017301038,
+      "recall": 0.6233144845585037,
+      "f1": 0.765491452991453,
+      "fpr": 0.0009075096422899493,
+      "f1_oracle": 0.8150765556941747
+    },
+    {
+      "run": 3,
+      "model": "Autoencoder",
+      "roc_auc": 0.8720657953043383,
+      "avg_prec": 0.7372349278791609,
+      "precision": 0.8151685393258427,
+      "recall": 0.6311439756415833,
+      "f1": 0.7114488845305221,
+      "fpr": 0.024880889359449446,
+      "f1_oracle": 0.7123556816472874
+    },
+    {
+      "run": 3,
+      "model": "Ensemble",
+      "roc_auc": 0.8892817841452724,
+      "avg_prec": 0.8182077509732935,
+      "precision": 0.9405469678953626,
+      "recall": 0.6881252718573293,
+      "f1": 0.7947751821150466,
+      "fpr": 0.007562580352416245,
+      "f1_oracle": 0.8093841592993278
+    }
+  ],
+  "per_type": [
+    {
+      "run": 1,
+      "attack_type": "bot_scraping",
+      "rows": 500,
+      "recall": 0.256
+    },
+    {
+      "run": 1,
+      "attack_type": "credential_stuffing",
+      "rows": 329,
+      "recall": 1.0
+    },
+    {
+      "run": 1,
+      "attack_type": "data_exfiltration",
+      "rows": 77,
+      "recall": 1.0
+    },
+    {
+      "run": 1,
+      "attack_type": "endpoint_scanning",
+      "rows": 180,
+      "recall": 0.9444444444444444
+    },
+    {
+      "run": 1,
+      "attack_type": "rate_limit_abuse",
+      "rows": 690,
+      "recall": 0.7594202898550725
+    },
+    {
+      "run": 1,
+      "attack_type": "token_abuse",
+      "rows": 114,
+      "recall": 1.0
+    },
+    {
+      "run": 2,
+      "attack_type": "bot_scraping",
+      "rows": 1011,
+      "recall": 0.31750741839762614
+    },
+    {
+      "run": 2,
+      "attack_type": "credential_stuffing",
+      "rows": 403,
+      "recall": 1.0
+    },
+    {
+      "run": 2,
+      "attack_type": "data_exfiltration",
+      "rows": 44,
+      "recall": 1.0
+    },
+    {
+      "run": 2,
+      "attack_type": "endpoint_scanning",
+      "rows": 120,
+      "recall": 0.9416666666666667
+    },
+    {
+      "run": 2,
+      "attack_type": "rate_limit_abuse",
+      "rows": 1003,
+      "recall": 0.744765702891326
+    },
+    {
+      "run": 2,
+      "attack_type": "token_abuse",
+      "rows": 60,
+      "recall": 0.85
+    },
+    {
+      "run": 3,
+      "attack_type": "bot_scraping",
+      "rows": 610,
+      "recall": 0.26557377049180325
+    },
+    {
+      "run": 3,
+      "attack_type": "credential_stuffing",
+      "rows": 498,
+      "recall": 1.0
+    },
+    {
+      "run": 3,
+      "attack_type": "data_exfiltration",
+      "rows": 58,
+      "recall": 1.0
+    },
+    {
+      "run": 3,
+      "attack_type": "endpoint_scanning",
+      "rows": 180,
+      "recall": 0.9333333333333333
+    },
+    {
+      "run": 3,
+      "attack_type": "rate_limit_abuse",
+      "rows": 875,
+      "recall": 0.712
+    },
+    {
+      "run": 3,
+      "attack_type": "token_abuse",
+      "rows": 78,
+      "recall": 0.9358974358974359
+    }
+  ],
+  "campaigns": [
+    {
+      "attack_type": "bot_scraping",
+      "campaign_id": "atk-bot_scraping-s1-0",
+      "length": 155,
+      "detected": false,
+      "req_to_detect": null,
+      "sec_to_detect": null,
+      "run": 1
+    },
+    {
+      "attack_type": "bot_scraping",
+      "campaign_id": "atk-bot_scraping-s1-1",
+      "length": 345,
+      "detected": true,
+      "req_to_detect": 210.0,
+      "sec_to_detect": 48.155822,
+      "run": 1
+    },
+    {
+      "attack_type": "credential_stuffing",
+      "campaign_id": "atk-credential_stuffing-s1-0",
+      "length": 130,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 1
+    },
+    {
+      "attack_type": "credential_stuffing",
+      "campaign_id": "atk-credential_stuffing-s1-1",
+      "length": 199,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 1
+    },
+    {
+      "attack_type": "data_exfiltration",
+      "campaign_id": "atk-data_exfiltration-s1-0",
+      "length": 22,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 1
+    },
+    {
+      "attack_type": "data_exfiltration",
+      "campaign_id": "atk-data_exfiltration-s1-1",
+      "length": 27,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 1
+    },
+    {
+      "attack_type": "data_exfiltration",
+      "campaign_id": "atk-data_exfiltration-s1-2",
+      "length": 28,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 1
+    },
+    {
+      "attack_type": "endpoint_scanning",
+      "campaign_id": "atk-endpoint_scanning-s1-0",
+      "length": 60,
+      "detected": true,
+      "req_to_detect": 4.0,
+      "sec_to_detect": 0.270689,
+      "run": 1
+    },
+    {
+      "attack_type": "endpoint_scanning",
+      "campaign_id": "atk-endpoint_scanning-s1-1",
+      "length": 60,
+      "detected": true,
+      "req_to_detect": 2.0,
+      "sec_to_detect": 0.087564,
+      "run": 1
+    },
+    {
+      "attack_type": "endpoint_scanning",
+      "campaign_id": "atk-endpoint_scanning-s1-2",
+      "length": 60,
+      "detected": true,
+      "req_to_detect": 4.0,
+      "sec_to_detect": 0.267605,
+      "run": 1
+    },
+    {
+      "attack_type": "rate_limit_abuse",
+      "campaign_id": "atk-rate_limit_abuse-s1-0",
+      "length": 306,
+      "detected": true,
+      "req_to_detect": 84.0,
+      "sec_to_detect": 8.626054,
+      "run": 1
+    },
+    {
+      "attack_type": "rate_limit_abuse",
+      "campaign_id": "atk-rate_limit_abuse-s1-1",
+      "length": 384,
+      "detected": true,
+      "req_to_detect": 84.0,
+      "sec_to_detect": 7.586358,
+      "run": 1
+    },
+    {
+      "attack_type": "token_abuse",
+      "campaign_id": "atk-token_abuse-s1-0",
+      "length": 47,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 1
+    },
+    {
+      "attack_type": "token_abuse",
+      "campaign_id": "atk-token_abuse-s1-1",
+      "length": 32,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 1
+    },
+    {
+      "attack_type": "token_abuse",
+      "campaign_id": "atk-token_abuse-s1-2",
+      "length": 35,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 1
+    },
+    {
+      "attack_type": "bot_scraping",
+      "campaign_id": "atk-bot_scraping-s2-0",
+      "length": 378,
+      "detected": true,
+      "req_to_detect": 224.0,
+      "sec_to_detect": 53.97563,
+      "run": 2
+    },
+    {
+      "attack_type": "bot_scraping",
+      "campaign_id": "atk-bot_scraping-s2-1",
+      "length": 281,
+      "detected": true,
+      "req_to_detect": 229.0,
+      "sec_to_detect": 53.263371,
+      "run": 2
+    },
+    {
+      "attack_type": "bot_scraping",
+      "campaign_id": "atk-bot_scraping-s2-2",
+      "length": 352,
+      "detected": true,
+      "req_to_detect": 221.0,
+      "sec_to_detect": 50.336382,
+      "run": 2
+    },
+    {
+      "attack_type": "credential_stuffing",
+      "campaign_id": "atk-credential_stuffing-s2-0",
+      "length": 164,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 2
+    },
+    {
+      "attack_type": "credential_stuffing",
+      "campaign_id": "atk-credential_stuffing-s2-1",
+      "length": 239,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 2
+    },
+    {
+      "attack_type": "data_exfiltration",
+      "campaign_id": "atk-data_exfiltration-s2-0",
+      "length": 16,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 2
+    },
+    {
+      "attack_type": "data_exfiltration",
+      "campaign_id": "atk-data_exfiltration-s2-1",
+      "length": 28,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 2
+    },
+    {
+      "attack_type": "endpoint_scanning",
+      "campaign_id": "atk-endpoint_scanning-s2-0",
+      "length": 60,
+      "detected": true,
+      "req_to_detect": 5.0,
+      "sec_to_detect": 0.474289,
+      "run": 2
+    },
+    {
+      "attack_type": "endpoint_scanning",
+      "campaign_id": "atk-endpoint_scanning-s2-1",
+      "length": 60,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 2
+    },
+    {
+      "attack_type": "rate_limit_abuse",
+      "campaign_id": "atk-rate_limit_abuse-s2-0",
+      "length": 389,
+      "detected": true,
+      "req_to_detect": 84.0,
+      "sec_to_detect": 8.349866,
+      "run": 2
+    },
+    {
+      "attack_type": "rate_limit_abuse",
+      "campaign_id": "atk-rate_limit_abuse-s2-1",
+      "length": 290,
+      "detected": true,
+      "req_to_detect": 87.0,
+      "sec_to_detect": 8.036212,
+      "run": 2
+    },
+    {
+      "attack_type": "rate_limit_abuse",
+      "campaign_id": "atk-rate_limit_abuse-s2-2",
+      "length": 324,
+      "detected": true,
+      "req_to_detect": 88.0,
+      "sec_to_detect": 8.227093,
+      "run": 2
+    },
+    {
+      "attack_type": "token_abuse",
+      "campaign_id": "atk-token_abuse-s2-0",
+      "length": 30,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 2
+    },
+    {
+      "attack_type": "token_abuse",
+      "campaign_id": "atk-token_abuse-s2-1",
+      "length": 30,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 2
+    },
+    {
+      "attack_type": "bot_scraping",
+      "campaign_id": "atk-bot_scraping-s3-0",
+      "length": 339,
+      "detected": true,
+      "req_to_detect": 225.0,
+      "sec_to_detect": 51.950935,
+      "run": 3
+    },
+    {
+      "attack_type": "bot_scraping",
+      "campaign_id": "atk-bot_scraping-s3-1",
+      "length": 271,
+      "detected": true,
+      "req_to_detect": 224.0,
+      "sec_to_detect": 50.132787,
+      "run": 3
+    },
+    {
+      "attack_type": "credential_stuffing",
+      "campaign_id": "atk-credential_stuffing-s3-0",
+      "length": 260,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 3
+    },
+    {
+      "attack_type": "credential_stuffing",
+      "campaign_id": "atk-credential_stuffing-s3-1",
+      "length": 238,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 3
+    },
+    {
+      "attack_type": "data_exfiltration",
+      "campaign_id": "atk-data_exfiltration-s3-0",
+      "length": 15,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 3
+    },
+    {
+      "attack_type": "data_exfiltration",
+      "campaign_id": "atk-data_exfiltration-s3-1",
+      "length": 16,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 3
+    },
+    {
+      "attack_type": "data_exfiltration",
+      "campaign_id": "atk-data_exfiltration-s3-2",
+      "length": 27,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 3
+    },
+    {
+      "attack_type": "endpoint_scanning",
+      "campaign_id": "atk-endpoint_scanning-s3-0",
+      "length": 60,
+      "detected": true,
+      "req_to_detect": 1.0,
+      "sec_to_detect": 0.0,
+      "run": 3
+    },
+    {
+      "attack_type": "endpoint_scanning",
+      "campaign_id": "atk-endpoint_scanning-s3-1",
+      "length": 60,
+      "detected": true,
+      "req_to_detect": 5.0,
+      "sec_to_detect": 0.410137,
+      "run": 3
+    },
+    {
+      "attack_type": "endpoint_scanning",
+      "campaign_id": "atk-endpoint_scanning-s3-2",
+      "length": 60,
+      "detected": true,
+      "req_to_detect": 4.0,
+      "sec_to_detect": 0.263586,
+      "run": 3
+    },
+    {
+      "attack_type": "rate_limit_abuse",
+      "campaign_id": "atk-rate_limit_abuse-s3-0",
+      "length": 224,
+      "detected": true,
+      "req_to_detect": 86.0,
+      "sec_to_detect": 8.475935,
+      "run": 3
+    },
+    {
+      "attack_type": "rate_limit_abuse",
+      "campaign_id": "atk-rate_limit_abuse-s3-1",
+      "length": 277,
+      "detected": true,
+      "req_to_detect": 86.0,
+      "sec_to_detect": 7.433288,
+      "run": 3
+    },
+    {
+      "attack_type": "rate_limit_abuse",
+      "campaign_id": "atk-rate_limit_abuse-s3-2",
+      "length": 374,
+      "detected": true,
+      "req_to_detect": 83.0,
+      "sec_to_detect": 8.503296,
+      "run": 3
+    },
+    {
+      "attack_type": "token_abuse",
+      "campaign_id": "atk-token_abuse-s3-0",
+      "length": 47,
+      "detected": true,
+      "req_to_detect": 2.0,
+      "sec_to_detect": 9.183766,
+      "run": 3
+    },
+    {
+      "attack_type": "token_abuse",
+      "campaign_id": "atk-token_abuse-s3-1",
+      "length": 31,
+      "detected": true,
+      "req_to_detect": 3.0,
+      "sec_to_detect": 5.531275,
+      "run": 3
+    }
+  ]
+}

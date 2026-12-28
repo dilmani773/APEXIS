@@ -5,7 +5,7 @@ import axios from 'axios';
 // served from the same origin as the backend (e.g. the built version on
 // port 8000); it silently breaks on the dev server (port 3000/3001), since
 // relative paths there resolve against the dev server itself, not the API.
-const BASE = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+export const BASE = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
 export const api = {
   health:  ()            => axios.get(`${BASE}/health`),
@@ -15,4 +15,4 @@ export const api = {
   ingest:  (records)     => axios.post(`${BASE}/ingest`, { records }),
 };
 
-export const WS_URL = 'ws://localhost:8000/stream';
+export const WS_URL = BASE.replace(/^http/, 'ws') + '/stream';

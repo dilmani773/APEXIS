@@ -30,7 +30,7 @@ It detects **6 attack types** out of the box:
 ## Architecture
 
 ```
-API Logs → Feature Engineering (62 features)
+API Logs → Feature Engineering (68 features)
                 ↓
     ┌───────────────────────┐
     │  Isolation Forest     │ ← unsupervised, point anomalies
@@ -124,7 +124,7 @@ apexis/
 │   └── user_behavior.py
 ├── brain/              # Phase 2 — ML core
 │   ├── features/
-│   │   └── extractor.py      # 62-feature engineering pipeline
+│   │   └── extractor.py      # 68-feature engineering pipeline
 │   └── models/
 │       ├── isolation_forest.py
 │       ├── autoencoder.py
@@ -195,7 +195,7 @@ python run_forge.py --quick   # 50K records for testing
 
 ```bash
 python brain/train.py --epochs 30
-# Chronological split + temporal CV. Expected on synthetic test: ROC-AUC ~0.995, F1 ~0.89
+# Chronological split + temporal CV. Expected on synthetic test: ROC-AUC ~0.997, F1 ~0.90
 ```
 
 ### 5. Start backend
@@ -223,15 +223,19 @@ Click any alert → click **⚡ GENERATE AI FORENSIC REPORT** to see the Oracle 
 
 ## Feature Engineering
 
-Raw API logs have 16 columns. APEXIS engineers **62 features** across 4 groups:
+Raw API logs have 16 columns. APEXIS engineers **68 features** across 6 groups:
 
 **A) Request-level (23)** — status code signals (is_401, is_404, is_429), endpoint sensitivity score, method risk, log-transformed latency and payload size, bot user agent detection, geo anomaly flag.
 
 **B) IP rolling windows (18)** — per-IP request count, 401/403/404/429 rates, and mean latency over 60s / 5min / 1hr windows. Captures burst attack patterns.
 
-**C) User rolling windows (14)** — per-user request count, error rate, sensitive endpoint hit rate, and unique IP count per user over 5min / 1hr. Unique IP count is the key token abuse signal.
+**C) User rolling windows (14)** — per-user request count, 401/403/404/429 rates and mean latency over 5min / 1hr, plus unique IP count per user.
 
-**D) Temporal (7)** — hour, day-of-week, is_weekend, is_night, is_business_hours, and circular sin/cos hour encoding.
+**D) Identity (3)** — IP new for the user, IP not the user's usual one, country not the user's usual one (impossible travel). Only sessions with a request that did not fail (status < 400) count as the user's history, so an attacker's failed logins cannot make their IP or country "usual". Key token-abuse signals.
+
+**E) Timing (3)** — per-IP coefficient of variation of the gaps between requests and of latency, and share of 2xx responses, over 5 min. Bot-regularity signals.
+
+**F) Temporal (7)** — hour, day-of-week, is_weekend, is_night, is_business_hours, and circular sin/cos hour encoding.
 
 ---
 

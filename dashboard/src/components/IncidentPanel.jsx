@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import axios from 'axios';
+import { BASE } from '../api/client';
 
 function Row({ label, value, mono, color }) {
   return (
@@ -88,7 +89,7 @@ export default function IncidentPanel({ alert, onClose }) {
     setLoading(true); setError(null);
     try {
       const { data } = await axios.post(
-        `http://localhost:8000/incidents/${alert.id}/report`
+        `${BASE}/incidents/${alert.id}/report`
       );
       setReport(data.report);
       // Once the report lands, bring it into view automatically instead of

@@ -58,6 +58,16 @@ async def ingest_logs(
                 ae_score     = r["ae_score"],
                 country_code = r["country_code"],
                 user_agent   = r["user_agent"],
+                latency_ms = r.get("latency_ms"),
+                payload_size_b = r.get("payload_size_b"),
+                requests_in_session = r.get("requests_in_session"),
+                is_new_ip_for_user = r.get("is_new_ip_for_user"),
+                is_home_ip_deviation = r.get("is_home_ip_deviation"),
+                is_foreign_country_for_user = r.get("is_foreign_country_for_user"),
+                ip_300s_req_count = r.get("ip_300s_req_count"),
+                ip_300s_401_rate = r.get("ip_300s_401_rate"),
+                ip_300s_404_rate = r.get("ip_300s_404_rate"),
+                ip_300s_429_rate = r.get("ip_300s_429_rate"),
                 created_at   = datetime.utcnow().isoformat(),
             ))
 

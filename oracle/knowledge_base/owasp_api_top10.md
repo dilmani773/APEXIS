@@ -87,7 +87,7 @@ Related OWASP: API4 (Unrestricted Resource Consumption).
 ## Token Abuse / Stolen Credential Pattern
 Definition: Using a stolen or leaked OAuth bearer token to access sensitive resources from an unrecognized location.
 Behavioral signature: Valid user_id accessing sensitive endpoints (/export, /admin, /analytics) from foreign or unrecognized IP, possibly unusual hour.
-Statistical indicators: is_unknown_geo = 1, ep_sensitivity > 0.7, user's normal IP not matching current IP, us_300s_unique_ips > 2.
+Statistical indicators: request country differs from the user's usual country (is_foreign_country_for_user = 1, an impossible-travel signal), IP differs from the IP seen in most of the user's past sessions (is_home_ip_deviation = 1), sometimes is_unknown_geo = 1, ep_sensitivity > 0.7.
 Risk: Data exfiltration, privilege escalation, account takeover.
 Related OWASP: API2 (Broken Authentication), API5 (Broken Function Level Authorization).
 

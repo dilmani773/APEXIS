@@ -122,21 +122,33 @@ def _base_record(
 def generate_credential_stuffing(
     start_time: datetime,
     rng: np.random.Generator,
+    target_users: List[str] = None,
     n_requests: int = None,
 ) -> List[Dict[str, Any]]:
     """
     Credential stuffing: many IPs, same endpoint, high 401 rate.
     Distinct pattern: inter-request gap of 0.1–2s, rotating IPs per attempt.
+
+    Accounts: a leaked list of usernames, tried again and again. Most are
+    real accounts (target_users, passed in by the generator); the rest do
+    not exist. Earlier version: every request used a brand-new fake user,
+    so the per-user window count was 1 for 100% of credential-stuffing rows
+    (3.7% of normal rows): a hidden label. Non-existent names use the same
+    "u_" + 10 hex format as real users, so the format gives nothing away.
     """
     n = n_requests or int(rng.integers(200, 800))
     records = []
     t = start_time
     attacker_pool = [_rand_ip(rng) for _ in range(int(rng.integers(20, 80)))]
-    fake_user_ids = [f"anon_{uuid.uuid4().hex[:8]}" for _ in range(n)]
+    n_targets = int(rng.integers(30, 101))
+    n_real = int(round(n_targets * 0.7)) if target_users else 0
+    targets = [str(u) for u in rng.choice(target_users, size=min(n_real, len(target_users)),
+                                           replace=False)] if n_real else []
+    targets += [f"u_{int(rng.integers(0, 16 ** 10)):010x}" for _ in range(n_targets - len(targets))]
 
     for i in range(n):
         ip  = str(rng.choice(attacker_pool))
-        uid = fake_user_ids[i]
+        uid = str(rng.choice(targets))
         ua  = _fake_ua(rng, bot=True)
 
         # ~75% of attempts fail (401), ~5% succeed (200), rest are 403/429

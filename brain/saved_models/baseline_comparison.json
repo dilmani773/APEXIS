@@ -1,26 +1,26 @@
 {
   "OneClassSVM": {
-    "roc_auc": 0.9886,
-    "avg_precision": 0.8977,
-    "best_f1": 0.824,
-    "best_threshold": 0.9565
+    "roc_auc": 0.9812,
+    "avg_precision": 0.8169,
+    "best_f1": 0.7338,
+    "best_threshold": 0.8718
   },
   "LocalOutlierFactor": {
-    "roc_auc": 0.9716,
-    "avg_precision": 0.869,
-    "best_f1": 0.8094,
-    "best_threshold": 0.0007
+    "roc_auc": 0.9473,
+    "avg_precision": 0.8068,
+    "best_f1": 0.7783,
+    "best_threshold": 0.002
   },
   "IsolationForest": {
-    "roc_auc": 0.9746,
-    "avg_precision": 0.8968,
-    "best_f1": 0.8399,
-    "best_threshold": 0.4201
+    "roc_auc": 0.9744,
+    "avg_precision": 0.8431,
+    "best_f1": 0.757,
+    "best_threshold": 0.3868
   },
   "Autoencoder": {
-    "roc_auc": 0.9956,
-    "avg_precision": 0.9504,
-    "best_f1": 0.9039,
-    "best_threshold": 0.9918
+    "roc_auc": 0.9964,
+    "avg_precision": 0.9446,
+    "best_f1": 0.8821,
+    "best_threshold": 0.9741
   }
 }

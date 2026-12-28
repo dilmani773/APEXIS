@@ -40,8 +40,8 @@ data/raw/
 data/processed/
 data/samples/apexis_sample_quick*
 
-# Trained model binaries
-brain/saved_models/*.pkl
+# Trained model binaries (all model folders, incl. frozen copies)
+*.pkl
 
 # Oracle cache
 oracle/tfidf_index.pkl

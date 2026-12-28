@@ -1,0 +1,22 @@
+{
+  "machine": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "cpu_count": 20,
+  "python": "3.12.10",
+  "load_models_s": 0.04766230005770922,
+  "features_s": 4.533559900010005,
+  "scoring_s": 0.1529256000649184,
+  "requests": 15902,
+  "features_ms_per_1k": 285.09369261791,
+  "scoring_ms_per_1k": 9.61675261381703,
+  "throughput_req_per_s": 3393.1610371451643,
+  "alerts": 1434,
+  "report_s_each": [
+    1.4839423999655992,
+    1.0155509000178427,
+    1.0751835000701249,
+    0.9242757998872548,
+    0.9053831999190152
+  ],
+  "report_s_median": 1.0155509000178427
+}

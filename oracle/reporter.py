@@ -43,7 +43,11 @@ def _build_query(alert: dict) -> str:
         parts.append("broken function level authorization admin endpoint access")
     if any(b in ua for b in ["python-requests", "scrapy", "curl", "go-http", "axios"]):
         parts.append("bot scraping automated traffic non-browser user agent")
-    if country == "XX":
+    # Identity signals (added Dec 2026). After the generator fix, stolen tokens
+    # come from real foreign countries, not only "XX", so the country code
+    # alone no longer finds the token-abuse knowledge.
+    if (country == "XX" or alert.get("is_foreign_country_for_user")
+            or alert.get("is_home_ip_deviation") or alert.get("is_new_ip_for_user")):
         parts.append("token abuse stolen credential foreign IP geolocation anomaly")
     if payload > 100000:
         parts.append("data exfiltration large payload response sensitive data export")
@@ -86,11 +90,23 @@ def generate_report(alert: dict) -> str:
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user",   "content": prompt},
             ],
-            max_tokens  = 400,
+            # gpt-oss-120b is a reasoning model: its hidden reasoning tokens
+            # count toward this limit. With 400 tokens the reasoning often
+            # used up the budget, so reports came back empty or cut off.
+            # Low reasoning effort plus a larger limit leaves room for the
+            # 4 to 5 sentence report itself.
+            max_completion_tokens = 2000,
+            reasoning_effort      = "low",
             temperature = 0.3,   # low temp = more factual, less creative
         )
 
-        return response.choices[0].message.content.strip()
+        choice = response.choices[0]
+        text = (choice.message.content or "").strip()
+        if not text:
+            return "[Oracle] Report generation failed: empty report"
+        if choice.finish_reason == "length":
+            return "[Oracle] Report generation failed: report cut off (token limit)"
+        return text
 
     except Exception as e:
         return f"[Oracle] Report generation failed: {str(e)}"

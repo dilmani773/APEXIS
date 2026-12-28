@@ -168,10 +168,15 @@ def _new_ip_for_user(df: pd.DataFrame) -> pd.DataFrame:
     Uses only rows at or before the current one in time order (sorted by
     ts within each user), so it never leaks future information.
     """
-    tmp = df[["ts", "user_id", "ip_address"]].copy()
+    tmp = df[["ts", "user_id", "ip_address", "status_code"]].copy()
     tmp = tmp.sort_values(["user_id", "ts"], kind="mergesort")
     first_pair_occurrence  = tmp.groupby(["user_id", "ip_address"]).cumcount() == 0
-    user_has_prior_history = tmp.groupby("user_id").cumcount() > 0
+    # History = past requests that did NOT fail (status < 400). A failed
+    # login says nothing about who the account owner is: an attacker
+    # guessing passwords for this account must not create "history" for it.
+    ok = (tmp["status_code"] < 400).astype(int)
+    user_has_prior_history = (tmp.groupby("user_id")["status_code"]
+                              .transform(lambda x: (x < 400).astype(int).cumsum()) - ok) > 0
     is_new = (first_pair_occurrence & user_has_prior_history).astype(int)
     out = pd.Series(is_new.values, index=tmp.index).reindex(df.index)
     return pd.DataFrame({"is_new_ip_for_user": out})
@@ -189,16 +194,21 @@ def _usual_value_deviation(df: pd.DataFrame, col: str, out_name: str,
     little history would make the attacker's value the "usual" one halfway
     through the burst, and the rest of the burst would stop being flagged.
 
+    Only sessions with a request that did not fail (status < 400) count as
+    the user's history; failed attempts by someone else (credential
+    stuffing) do not.
+
     Uses past rows only (sorted by ts within each user), so no future
     information leaks in. Needs `min_history` past sessions before it
     starts flagging; a brand-new user has no usual value yet.
     """
-    tmp = df[["ts", "user_id", "session_id", col]].copy()
+    tmp = df[["ts", "user_id", "session_id", "status_code", col]].copy()
     tmp = tmp.sort_values(["user_id", "ts"], kind="mergesort")
 
     users = tmp["user_id"].values
     sess  = tmp["session_id"].values
     vals  = tmp[col].values
+    okv   = (tmp["status_code"].values < 400)
     out   = np.zeros(len(tmp), dtype=int)
 
     counters: dict = {}      # user -> Counter(value -> number of sessions)
@@ -216,7 +226,11 @@ def _usual_value_deviation(df: pd.DataFrame, col: str, out_name: str,
             counters[u] = c
             seen = set()
             seen_sessions[u] = seen
-        if s_ not in seen:          # one vote per session
+        # One vote per session, and only from a request that did not fail
+        # (status < 400). Failed requests, such as a credential-stuffing
+        # campaign guessing this account's password from 50 IPs in another
+        # country, must not decide what is "usual" for the real owner.
+        if okv[i] and s_ not in seen:
             seen.add(s_)
             c[v] += 1
 

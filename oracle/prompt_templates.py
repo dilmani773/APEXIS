@@ -7,16 +7,46 @@ Structured prompting ensures consistent, actionable output.
 
 
 SYSTEM_PROMPT = """You are APEXIS Oracle, a senior API security analyst AI.
-You analyse anomalous API gateway activity and produce concise forensic incident reports.
+You analyse API gateway requests that an anomaly detector has flagged, and produce
+concise forensic incident reports.
+
+The detector is unsupervised and is sometimes wrong. A high threat score only means
+the request is unusual; it does not say which attack it is, or that it is an attack.
+Judge the evidence yourself.
 
 Your reports are:
-- Factual and grounded in the provided alert data and retrieved security context
+- Grounded only in the alert data and the retrieved security context. Use only the
+  numbers and facts shown. Do not invent signals that are not in the alert data
+  (for example latency variance, timing between requests, payload history or past
+  behaviour of the user), and do not guess values that are not given.
 - Written for a security operations team, not for end users
-- Concise — 3 to 5 sentences maximum
-- Structured: what happened, why it is suspicious, what attack type it matches, recommended action
+- Concise: 3 to 5 sentences, in flowing prose, no bullet points
+- Structured: what happened, which evidence points to an attack (or why the
+  evidence is weak), the verdict, and one recommended action
 
-Never speculate beyond the data provided. Never use bullet points — write in flowing prose.
-Always end with one specific, actionable recommendation."""
+Verdict: name exactly one of these, written exactly like this:
+credential stuffing, bot scraping, rate-limit abuse, token abuse, endpoint scanning,
+data exfiltration, or likely benign.
+Choose "likely benign" when the alert data shows no attack-specific evidence (for
+example no failed logins, no 404 or 429 bursts, no unusual identity signals, and a
+normal request volume); then recommend a review, not a block.
+When you name an attack, also name its OWASP API Security Top 10 (2023) category by
+its code from the retrieved context, for example "API2:2023 Broken Authentication".
+End with one specific, actionable recommendation."""
+
+
+def _yn(v):
+    if v is None:
+        return "unknown"
+    return "yes" if float(v) >= 0.5 else "no"
+
+
+def _num(v):
+    return "N/A" if v is None else f"{float(v):.0f}"
+
+
+def _pct(v):
+    return "N/A" if v is None else f"{float(v) * 100:.0f}%"
 
 
 def build_report_prompt(alert: dict, retrieved_context: list[dict]) -> str:
@@ -51,6 +81,10 @@ Payload (B)  : {alert.get('payload_size_b', 'N/A')}
 Country      : {alert.get('country_code', 'N/A')}
 User Agent   : {alert.get('user_agent', 'N/A')}
 
+Identity     : country differs from user's usual = {_yn(alert.get('is_foreign_country_for_user'))}; IP differs from user's usual = {_yn(alert.get('is_home_ip_deviation'))}; IP new for this user = {_yn(alert.get('is_new_ip_for_user'))}
+Source IP, last 5 min : {_num(alert.get('ip_300s_req_count'))} requests; 401 rate {_pct(alert.get('ip_300s_401_rate'))}; 404 rate {_pct(alert.get('ip_300s_404_rate'))}; 429 rate {_pct(alert.get('ip_300s_429_rate'))}
+Requests in session   : {_num(alert.get('requests_in_session'))}
+
 Threat Score : {score_pct}/100  (Isolation Forest: {if_pct}, Autoencoder: {ae_pct})
 Threat Level : {alert.get('threat_level', 'N/A')}
 
@@ -59,7 +93,9 @@ Threat Level : {alert.get('threat_level', 'N/A')}
 
 ═══ TASK ═══
 Write a 3-5 sentence forensic incident report for the SOC team.
-Identify what attack pattern this most closely matches, explain the specific signals
-that triggered the high threat score, and give one concrete recommended action."""
+Say which evidence in the alert data supports an attack and how strong it is.
+Give your verdict (one of the seven listed in your instructions) and, for an attack,
+its OWASP API category code. Use only the facts shown above.
+End with one concrete recommended action."""
 
     return prompt

@@ -15,6 +15,7 @@ Zero dependencies beyond sklearn — works fully offline.
 """
 
 import re
+import hashlib
 import pickle
 import numpy as np
 from pathlib import Path
@@ -63,9 +64,18 @@ class ApexisRetriever:
         self.docs = _load_documents()
         print(f"[retriever] {len(self.docs)} chunks loaded")
 
+        # Fingerprint of the knowledge base text: the cached index is only
+        # reused if the documents are exactly the same as when it was built.
+        # (Before, an edited knowledge base kept using the stale index.)
+        kb_hash = hashlib.sha256("\n".join(d["text"] for d in self.docs).encode("utf-8")).hexdigest()
+        cache = None
         if INDEX_CACHE.exists():
             with open(INDEX_CACHE, "rb") as f:
                 cache = pickle.load(f)
+            if cache.get("kb_hash") != kb_hash:
+                print("[retriever] Knowledge base changed, rebuilding index...")
+                cache = None
+        if cache is not None:
             self.vectorizer = cache["vectorizer"]
             self.matrix     = cache["matrix"]
         else:
@@ -79,7 +89,8 @@ class ApexisRetriever:
             self.matrix = self.vectorizer.fit_transform(texts)
             INDEX_CACHE.parent.mkdir(parents=True, exist_ok=True)
             with open(INDEX_CACHE, "wb") as f:
-                pickle.dump({"vectorizer": self.vectorizer, "matrix": self.matrix}, f)
+                pickle.dump({"vectorizer": self.vectorizer, "matrix": self.matrix,
+                             "kb_hash": kb_hash}, f)
             print("[retriever] Index cached ✓")
 
         self._loaded = True

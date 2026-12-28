@@ -356,6 +356,8 @@ def generate_dataset(config_path: str = "forge/config.yaml") -> pd.DataFrame:
 
             if attack_type in ("token_abuse", "data_exfiltration"):
                 kwargs["legitimate_user_id"] = str(rng.choice(legit_users))
+            elif attack_type == "credential_stuffing":
+                kwargs["target_users"] = legit_users
 
             batch = generator(**kwargs)
 
